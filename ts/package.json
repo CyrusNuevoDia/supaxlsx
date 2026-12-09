@@ -1,0 +1,191 @@
+{
+  "name": "supaxlsx",
+  "version": "0.0.1",
+  "description": "Fast, zero-dependency, constant-memory ECMA-376 XLSX parser and encoder",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "bin": {
+    "supaxlsx": "./dist/cli.mjs"
+  },
+  "exports": {
+    ".": {
+      "workerd": {
+        "types": "./dist/workerd/index.d.mts",
+        "default": "./dist/workerd/index.mjs"
+      },
+      "browser": {
+        "types": "./dist/browser.d.mts",
+        "default": "./dist/browser.mjs"
+      },
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./sync": {
+      "workerd": {
+        "types": "./dist/sync.d.mts",
+        "default": "./dist/workerd/sync.mjs"
+      },
+      "import": {
+        "types": "./dist/sync.d.mts",
+        "default": "./dist/sync.mjs"
+      },
+      "require": {
+        "types": "./dist/sync.d.cts",
+        "default": "./dist/sync.cjs"
+      }
+    },
+    "./parse": {
+      "workerd": {
+        "types": "./dist/parse.d.mts",
+        "default": "./dist/workerd/parse.mjs"
+      },
+      "import": {
+        "types": "./dist/parse.d.mts",
+        "default": "./dist/parse.mjs"
+      },
+      "require": {
+        "types": "./dist/parse.d.cts",
+        "default": "./dist/parse.cjs"
+      }
+    },
+    "./bytes": {
+      "workerd": {
+        "types": "./dist/bytes.d.mts",
+        "default": "./dist/workerd/bytes.mjs"
+      },
+      "import": {
+        "types": "./dist/bytes.d.mts",
+        "default": "./dist/bytes.mjs"
+      },
+      "require": {
+        "types": "./dist/bytes.d.cts",
+        "default": "./dist/bytes.cjs"
+      }
+    },
+    "./stream": {
+      "workerd": {
+        "types": "./dist/stream.d.mts",
+        "default": "./dist/workerd/stream.mjs"
+      },
+      "import": {
+        "types": "./dist/stream.d.mts",
+        "default": "./dist/stream.mjs"
+      },
+      "require": {
+        "types": "./dist/stream.d.cts",
+        "default": "./dist/stream.cjs"
+      }
+    },
+    "./workbook": {
+      "workerd": {
+        "types": "./dist/workbook.d.mts",
+        "default": "./dist/workerd/workbook.mjs"
+      },
+      "import": {
+        "types": "./dist/workbook.d.mts",
+        "default": "./dist/workbook.mjs"
+      },
+      "require": {
+        "types": "./dist/workbook.d.cts",
+        "default": "./dist/workbook.cjs"
+      }
+    },
+    "./formula": {
+      "workerd": {
+        "types": "./dist/formula.d.mts",
+        "default": "./dist/workerd/formula.mjs"
+      },
+      "import": {
+        "types": "./dist/formula.d.mts",
+        "default": "./dist/formula.mjs"
+      },
+      "require": {
+        "types": "./dist/formula.d.cts",
+        "default": "./dist/formula.cjs"
+      }
+    },
+    "./compat/xlsx": {
+      "workerd": {
+        "types": "./dist/compat/xlsx.d.mts",
+        "default": "./dist/workerd/compat/xlsx.mjs"
+      },
+      "import": {
+        "types": "./dist/compat/xlsx.d.mts",
+        "default": "./dist/compat/xlsx.mjs"
+      },
+      "require": {
+        "types": "./dist/compat/xlsx.d.cts",
+        "default": "./dist/compat/xlsx.cjs"
+      }
+    },
+    "./compat/exceljs": {
+      "workerd": {
+        "types": "./dist/compat/exceljs.d.mts",
+        "default": "./dist/workerd/compat/exceljs.mjs"
+      },
+      "import": {
+        "types": "./dist/compat/exceljs.d.mts",
+        "default": "./dist/compat/exceljs.mjs"
+      },
+      "require": {
+        "types": "./dist/compat/exceljs.d.cts",
+        "default": "./dist/compat/exceljs.cjs"
+      }
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "lint": "oxlint .",
+    "test": "bun test",
+    "typecheck": "bunx tsc --noEmit",
+    "bench": "bun run build && bun run scripts/benchmark/speed.ts",
+    "gen:wasm": "bun run scripts/gen-wasm.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/CyrusNuevoDia/supaxlsx"
+  },
+  "keywords": [
+    "xlsx",
+    "excel",
+    "ooxml",
+    "zip64",
+    "spreadsheet",
+    "wasm",
+    "simd",
+    "typescript"
+  ],
+  "author": "Cyrus Nouroozi",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/CyrusNuevoDia/supaxlsx/issues"
+  },
+  "homepage": "https://github.com/CyrusNuevoDia/supaxlsx",
+  "devDependencies": {
+    "@cloudflare/oxlint-config": "^0.2.0",
+    "@types/bun": "latest",
+    "exceljs": "^4.4.0",
+    "hyperformula": "3.1.0",
+    "mitata": "^1.0.34",
+    "oxlint": "^1.94.0",
+    "tsdown": "^0.23.7",
+    "tsrs": "^7.1.0-beta.tsrs3",
+    "typescript": "^5.8.2",
+    "workerd": "^1.20261202.1",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  }
+}

@@ -1,0 +1,5 @@
+[tools]
+bun = "latest"
+node = "latest"
+python = "3.15"
+rust = "latest"
