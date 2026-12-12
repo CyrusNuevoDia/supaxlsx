@@ -27,6 +27,19 @@ pub struct DefinedName {
 }
 
 #[derive(Clone, Debug)]
+pub struct TableDef {
+    pub name: String,
+    pub sheet_idx: usize,
+    pub r0: usize,
+    pub c0: usize,
+    pub r1: usize,
+    pub c1: usize,
+    pub header_row_count: usize,
+    pub totals_row_count: usize,
+    pub columns: Vec<String>,
+}
+
+#[derive(Clone, Debug)]
 pub struct WorkbookInfo {
     pub date1904: bool,
     pub sheets: Vec<SheetMeta>,
@@ -934,4 +947,111 @@ pub fn parse_shared_strings(
     }
 
     Ok(strings)
+}
+
+pub fn parse_workbook_tables(
+    zip: &OwnedZipArchive,
+    info: &WorkbookInfo,
+) -> Result<Vec<TableDef>, XlsxError> {
+    let mut tables = Vec::new();
+    for (s_idx, meta) in info.sheets.iter().enumerate() {
+        let (sh_dir, sh_base) = match meta.target.rfind('/') {
+            Some(idx) => (&meta.target[..idx], &meta.target[idx + 1..]),
+            None => ("", meta.target.as_str()),
+        };
+        let rels_path = if sh_dir.is_empty() {
+            format!("_rels/{sh_base}.rels")
+        } else {
+            format!("{sh_dir}/_rels/{sh_base}.rels")
+        };
+        let Some(rels_bytes) = zip.read_entry(&rels_path)? else {
+            continue;
+        };
+        let mut table_targets: Vec<String> = Vec::new();
+        scan_simple_xml(&rels_bytes, |name, attrs, _| {
+            if name == "Relationship" {
+                let mut typ = "";
+                let mut target = "";
+                let mut target_mode = "";
+                for (k, v) in attrs {
+                    if k == "Type" {
+                        typ = v;
+                    } else if k == "Target" {
+                        target = v;
+                    } else if k == "TargetMode" {
+                        target_mode = v;
+                    }
+                }
+                if !target_mode.eq_ignore_ascii_case("External")
+                    && typ.ends_with("/table")
+                    && !target.is_empty()
+                {
+                    table_targets.push(normalize_target_path(sh_dir, target)?);
+                }
+            }
+            Ok(())
+        })?;
+        for t_path in table_targets {
+            let Some(t_bytes) = zip.read_entry(&t_path)? else {
+                continue;
+            };
+            let mut t_name = String::new();
+            let mut t_display = String::new();
+            let mut t_ref = String::new();
+            let mut header_row_count = 1usize;
+            let mut totals_row_count = 0usize;
+            let mut columns: Vec<String> = Vec::new();
+            scan_simple_xml(&t_bytes, |name, attrs, _| {
+                if name == "table" {
+                    for (k, v) in attrs {
+                        if k == "name" {
+                            t_name = v.clone();
+                        } else if k == "displayName" {
+                            t_display = v.clone();
+                        } else if k == "ref" {
+                            t_ref = v.clone();
+                        } else if k == "headerRowCount" {
+                            if let Ok(n) = v.parse::<usize>() {
+                                header_row_count = n;
+                            }
+                        } else if k == "totalsRowCount"
+                            && let Ok(n) = v.parse::<usize>()
+                        {
+                            totals_row_count = n;
+                        }
+                    }
+                } else if name == "tableColumn" {
+                    let mut col_name = String::new();
+                    for (k, v) in attrs {
+                        if k == "name" {
+                            col_name = v.clone();
+                        }
+                    }
+                    columns.push(col_name);
+                }
+                Ok(())
+            })?;
+            let final_name = if !t_name.is_empty() {
+                t_name
+            } else {
+                t_display
+            };
+            if final_name.is_empty() || t_ref.is_empty() {
+                continue;
+            }
+            let mr = parse_range_ref(&t_ref);
+            tables.push(TableDef {
+                name: final_name,
+                sheet_idx: s_idx,
+                r0: mr.start_row,
+                c0: mr.start_col,
+                r1: mr.end_row,
+                c1: mr.end_col,
+                header_row_count,
+                totals_row_count,
+                columns,
+            });
+        }
+    }
+    Ok(tables)
 }

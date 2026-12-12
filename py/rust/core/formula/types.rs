@@ -127,6 +127,7 @@ pub struct SheetRef {
 pub enum UnaryOp {
     Plus,
     Minus,
+    ImplicitIntersect,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -145,6 +146,35 @@ pub enum BinaryOp {
     Pow,
     Range,
     Intersect,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FnModule {
+    Core,
+    Finance,
+    Date,
+    Stats,
+    Math,
+    TextLookup,
+}
+
+#[derive(Clone, Debug)]
+pub enum FnTarget {
+    Builtin {
+        name: &'static str,
+        module: FnModule,
+    },
+    Dynamic(String),
+}
+
+impl FnTarget {
+    #[inline]
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Builtin { name, .. } => name,
+            Self::Dynamic(s) => s.as_str(),
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -166,6 +196,13 @@ pub enum Ast {
         sheet: Option<SheetRef>,
         name: String,
     },
+    StructuredRef {
+        table: Option<String>,
+        spec: String,
+    },
+    Union {
+        areas: Vec<Ast>,
+    },
     Array {
         rows: Vec<Vec<Ast>>,
     },
@@ -185,7 +222,7 @@ pub enum Ast {
         right: Box<Ast>,
     },
     Call {
-        fn_name: String,
+        target: FnTarget,
         args: Vec<Ast>,
     },
     Invoke {

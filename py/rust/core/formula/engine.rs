@@ -1,10 +1,10 @@
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::borrow::Cow;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use super::dag::{DagWork, DepTarget, collect_dependencies_into, compute_evaluation_order};
 use super::functions::{
-    EvalHost, LookupKey, coerce_to_number, coerce_to_string, compare_scalars, evaluate_function,
-    scalar_to_lookup_key,
+    EvalHost, coerce_to_number, coerce_to_string, compare_scalars, evaluate_function,
 };
 use super::parser::{parse_formula_ast, try_parse_cell_ref};
 use super::types::{
@@ -12,7 +12,10 @@ use super::types::{
     FormulaScalar, FormulaValue, LambdaVal, ResolvedRange, SheetRef, SpillRange, UnaryOp,
 };
 use crate::core::XlsxError;
-use crate::core::ooxml::{DefinedName, inspect_archive, parse_shared_strings, parse_styles};
+use crate::core::ooxml::{
+    DefinedName, TableDef, inspect_archive, parse_shared_strings, parse_styles,
+    parse_workbook_tables,
+};
 use crate::core::reader::{CellVal, SheetScanOptions, SheetScanner};
 use crate::core::writer::{CellInput, SheetInput, write_workbook};
 use crate::core::zip::OwnedZipArchive;
@@ -113,6 +116,60 @@ struct LookupCacheKey {
     is_row_major: bool,
 }
 
+#[derive(Default)]
+struct LookupIndex {
+    str_map: HashMap<String, usize>,
+    num_map: HashMap<u64, usize>,
+    bool_idx: [Option<usize>; 2],
+    empty_idx: Option<usize>,
+}
+
+impl LookupIndex {
+    fn insert_if_absent(&mut self, s: &FormulaScalar, idx: usize) {
+        match s {
+            FormulaScalar::Empty => {
+                self.empty_idx.get_or_insert(idx);
+            }
+            FormulaScalar::Number(v) => {
+                let clean = if *v == 0.0 { 0.0f64 } else { *v };
+                self.num_map.entry(clean.to_bits()).or_insert(idx);
+            }
+            FormulaScalar::Bool(b) => {
+                self.bool_idx[usize::from(*b)].get_or_insert(idx);
+            }
+            FormulaScalar::Str(txt) => {
+                self.str_map.entry(txt.to_lowercase()).or_insert(idx);
+            }
+            FormulaScalar::Error(_) => {}
+        }
+    }
+
+    #[inline]
+    fn get(&self, s: &FormulaScalar) -> Option<usize> {
+        match s {
+            FormulaScalar::Empty => self.empty_idx,
+            FormulaScalar::Number(v) => {
+                let clean = if *v == 0.0 { 0.0f64 } else { *v };
+                self.num_map.get(&clean.to_bits()).copied()
+            }
+            FormulaScalar::Bool(b) => self.bool_idx[usize::from(*b)],
+            FormulaScalar::Str(txt) => {
+                if txt.is_ascii() && txt.len() <= 128 {
+                    let mut buf = [0u8; 128];
+                    for (dst, &b) in buf.iter_mut().zip(txt.as_bytes()) {
+                        *dst = b.to_ascii_lowercase();
+                    }
+                    let lower = std::str::from_utf8(&buf[..txt.len()]).unwrap();
+                    self.str_map.get(lower).copied()
+                } else {
+                    self.str_map.get(&txt.to_lowercase()).copied()
+                }
+            }
+            FormulaScalar::Error(_) => None,
+        }
+    }
+}
+
 struct DefinedNameEntry {
     ast: Option<Arc<Ast>>,
     name_upper: String,
@@ -125,13 +182,19 @@ pub struct FormulaEngineCore {
     sheet_idx_by_lower: HashMap<String, usize>,
     defined_names: Vec<DefinedNameEntry>,
     defined_name_map: HashMap<(Option<usize>, String), usize>,
+    tables: Vec<TableDef>,
+    table_idx_by_lower: HashMap<String, usize>,
     nodes: Vec<FormulaNode>,
     topo_order: Vec<usize>,
+    topo_rank: Vec<usize>,
+    dirty_marks: Vec<u32>,
+    dirty_gen: u32,
+    dirty_list: Vec<usize>,
     adj_fwd: Vec<Vec<usize>>,
-    lookup_cache: HashMap<usize, HashMap<LookupCacheKey, HashMap<LookupKey, usize>>>,
+    lookup_cache: HashMap<usize, HashMap<LookupCacheKey, LookupIndex>>,
     mru_key: Option<LookupCacheKey>,
-    mru_map: Option<HashMap<LookupKey, usize>>,
-    scopes: Vec<HashMap<String, Option<FormulaValue>>>,
+    mru_map: Option<LookupIndex>,
+    scopes: Vec<Vec<(String, Option<FormulaValue>)>>,
     blocked_spill_nodes: HashSet<usize>,
     eval_depth: usize,
     eval_steps: usize,
@@ -232,7 +295,13 @@ impl FormulaEngineCore {
             sheet_date_coords.push(date_coords);
         }
 
-        let mut eng = Self::from_sheets(sheet_inputs, info.date1904, &info.defined_names);
+        let tables = parse_workbook_tables(zip, &info)?;
+        let mut eng = Self::from_sheets_with_tables(
+            sheet_inputs,
+            info.date1904,
+            &info.defined_names,
+            &tables,
+        );
         for (s_idx, coords) in sheet_date_coords.into_iter().enumerate() {
             if let Some(sh) = eng.sheets.get_mut(s_idx) {
                 for (r, c) in coords {
@@ -248,6 +317,19 @@ impl FormulaEngineCore {
         date1904: bool,
         defined_names_in: &[DefinedName],
     ) -> Self {
+        Self::from_sheets_with_tables(inputs, date1904, defined_names_in, &[])
+    }
+
+    pub fn from_sheets_with_tables(
+        inputs: Vec<SheetDataInput>,
+        date1904: bool,
+        defined_names_in: &[DefinedName],
+        tables_in: &[TableDef],
+    ) -> Self {
+        let mut table_idx_by_lower = HashMap::with_capacity(tables_in.len());
+        for (idx, t) in tables_in.iter().enumerate() {
+            table_idx_by_lower.insert(t.name.to_lowercase(), idx);
+        }
         let mut eng = Self {
             sheet_names: inputs.iter().map(|s| s.name.clone()).collect(),
             date1904,
@@ -255,8 +337,14 @@ impl FormulaEngineCore {
             sheet_idx_by_lower: HashMap::with_capacity(inputs.len()),
             defined_names: Vec::with_capacity(defined_names_in.len()),
             defined_name_map: HashMap::with_capacity(defined_names_in.len()),
+            tables: tables_in.to_vec(),
+            table_idx_by_lower,
             nodes: Vec::new(),
             topo_order: Vec::new(),
+            topo_rank: Vec::new(),
+            dirty_marks: Vec::new(),
+            dirty_gen: 0,
+            dirty_list: Vec::new(),
             adj_fwd: Vec::new(),
             lookup_cache: HashMap::new(),
             mru_key: None,
@@ -396,21 +484,23 @@ impl FormulaEngineCore {
     #[inline]
     fn lookup_scope(&self, name_upper: &str) -> Option<Option<FormulaValue>> {
         for frame in self.scopes.iter().rev() {
-            if let Some(val) = frame.get(name_upper) {
-                return Some(val.clone());
+            for (k, v) in frame.iter().rev() {
+                if k == name_upper {
+                    return Some(v.clone());
+                }
             }
         }
         None
     }
 
     fn invoke_lambda_val(&mut self, lam: &LambdaVal, arg_vals: Vec<FormulaValue>) -> FormulaValue {
-        let mut frame: HashMap<String, Option<FormulaValue>> =
-            HashMap::with_capacity(lam.closure.len() + lam.params.len());
+        let mut frame: Vec<(String, Option<FormulaValue>)> =
+            Vec::with_capacity(lam.closure.len() + lam.params.len());
         for (k, v) in &lam.closure {
-            frame.insert(k.clone(), v.clone());
+            frame.push((k.clone(), v.clone()));
         }
         for (idx, p) in lam.params.iter().enumerate() {
-            frame.insert(p.clone(), arg_vals.get(idx).cloned());
+            frame.push((p.clone(), arg_vals.get(idx).cloned()));
         }
         self.scopes.push(frame);
         let prev_s = self.cur_sheet;
@@ -485,6 +575,8 @@ impl FormulaEngineCore {
                 continue;
             };
             let cur_s = self.nodes[u].sheet;
+            let cur_r = self.nodes[u].row;
+            let cur_c = self.nodes[u].col;
             dep_buf.clear();
             dep_stack.clear();
             {
@@ -492,6 +584,8 @@ impl FormulaEngineCore {
                 let sheet_idx = &self.sheet_idx_by_lower;
                 let defined_names = &self.defined_names;
                 let defined_name_map = &self.defined_name_map;
+                let tables = &self.tables;
+                let table_idx_by_lower = &self.table_idx_by_lower;
 
                 let mut res_sheet =
                     |curr: usize, sref: Option<&SheetRef>| -> Option<(usize, usize)> {
@@ -533,6 +627,27 @@ impl FormulaEngineCore {
                         .get(&(None, up))
                         .and_then(|&idx| defined_names[idx].ast.as_deref())
                 };
+                let mut res_sref =
+                    |t_name: Option<&str>, spec: &str, si: usize| -> Option<DepTarget> {
+                        resolve_structured_ref_static(
+                            tables,
+                            table_idx_by_lower,
+                            t_name,
+                            spec,
+                            si,
+                            cur_r,
+                            cur_c,
+                        )
+                        .ok()
+                        .map(|rr| DepTarget {
+                            sheet_start: rr.sheet_start,
+                            sheet_end: rr.sheet_end,
+                            r0: rr.r0,
+                            c0: rr.c0,
+                            r1: rr.r1,
+                            c1: rr.c1,
+                        })
+                    };
                 collect_dependencies_into(
                     ast,
                     cur_s,
@@ -540,6 +655,7 @@ impl FormulaEngineCore {
                     &mut res_sheet,
                     &mut bounds_fn,
                     &mut res_dn,
+                    &mut res_sref,
                     &mut dep_buf,
                     &mut dep_stack,
                 );
@@ -634,7 +750,96 @@ impl FormulaEngineCore {
                 self.nodes[i].is_cyclic = true;
             }
         }
+        self.topo_rank.clear();
+        self.topo_rank.resize(n, usize::MAX);
+        for (rank, &nid) in order.iter().enumerate() {
+            self.topo_rank[nid] = rank;
+        }
+        if self.dirty_marks.len() < n {
+            self.dirty_marks.resize(n, 0);
+        }
         self.topo_order = order;
+    }
+
+    #[inline]
+    fn invalidate_lookup_cache_sheet(&mut self, sheet: usize) {
+        if self.mru_key.is_some_and(|k| k.sheet == sheet) {
+            self.mru_key = None;
+            self.mru_map = None;
+        }
+        if !self.lookup_cache.is_empty() {
+            self.lookup_cache.remove(&sheet);
+        }
+    }
+
+    #[inline]
+    fn next_dirty_gen(&mut self) -> u32 {
+        self.dirty_gen = self.dirty_gen.wrapping_add(1);
+        if self.dirty_gen == 0 {
+            self.dirty_marks.fill(0);
+            self.dirty_gen = 1;
+        }
+        self.dirty_gen
+    }
+
+    #[inline]
+    fn get_scalar_ref(&self, sheet: usize, row: usize, col: usize) -> Option<&FormulaScalar> {
+        if row >= EXCEL_MAX_ROWS || col >= EXCEL_MAX_COLS {
+            return None;
+        }
+        self.sheets
+            .get(sheet)
+            .and_then(|sh| sh.pages.get(row >> PAGE_SHIFT))
+            .and_then(|opt| opt.as_ref())
+            .and_then(|page| page.get(row & PAGE_MASK))
+            .and_then(|r| r.get(col))
+    }
+
+    fn load_lookup_mru(&mut self, ck: LookupCacheKey) {
+        if let Some(existing) = self
+            .lookup_cache
+            .get_mut(&ck.sheet)
+            .and_then(|m| m.remove(&ck))
+        {
+            if let Some(prev_k) = self.mru_key.take()
+                && let Some(prev_m) = self.mru_map.take()
+            {
+                self.lookup_cache
+                    .entry(prev_k.sheet)
+                    .or_default()
+                    .insert(prev_k, prev_m);
+            }
+            self.mru_key = Some(ck);
+            self.mru_map = Some(existing);
+            return;
+        }
+        let mut idx = LookupIndex::default();
+        let empty = FormulaScalar::Empty;
+        if ck.is_row_major {
+            for k in 0..=(ck.c1.saturating_sub(ck.c0)) {
+                let s = self
+                    .get_scalar_ref(ck.sheet, ck.r0, ck.c0 + k)
+                    .unwrap_or(&empty);
+                idx.insert_if_absent(s, k);
+            }
+        } else {
+            for k in 0..=(ck.r1.saturating_sub(ck.r0)) {
+                let s = self
+                    .get_scalar_ref(ck.sheet, ck.r0 + k, ck.c0)
+                    .unwrap_or(&empty);
+                idx.insert_if_absent(s, k);
+            }
+        }
+        if let Some(prev_k) = self.mru_key.take()
+            && let Some(prev_m) = self.mru_map.take()
+        {
+            self.lookup_cache
+                .entry(prev_k.sheet)
+                .or_default()
+                .insert(prev_k, prev_m);
+        }
+        self.mru_key = Some(ck);
+        self.mru_map = Some(idx);
     }
 
     #[inline]
@@ -684,20 +889,22 @@ impl FormulaEngineCore {
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn enqueue_cell_subscribers(
         sh: &SheetState,
         blocked_spill_nodes: &HashSet<usize>,
         nodes: &[FormulaNode],
         sheet: usize,
         c_key: u64,
-        dirty: &mut [bool],
-        q: &mut VecDeque<usize>,
+        dirty_marks: &mut [u32],
+        gen_id: u32,
+        dirty_list: &mut Vec<usize>,
     ) {
         if let Some(subs) = sh.point_subs.get(&c_key) {
             for &pid in subs {
-                if !dirty[pid] {
-                    dirty[pid] = true;
-                    q.push_back(pid);
+                if dirty_marks[pid] != gen_id {
+                    dirty_marks[pid] = gen_id;
+                    dirty_list.push(pid);
                 }
             }
         }
@@ -708,9 +915,9 @@ impl FormulaEngineCore {
                 let bucket = &sh.range_subs[b_idx];
                 if r >= bucket.r0 && r <= bucket.r1 && c >= bucket.c0 && c <= bucket.c1 {
                     for &pid in &bucket.node_ids {
-                        if !dirty[pid] {
-                            dirty[pid] = true;
-                            q.push_back(pid);
+                        if dirty_marks[pid] != gen_id {
+                            dirty_marks[pid] = gen_id;
+                            dirty_list.push(pid);
                         }
                     }
                 }
@@ -720,9 +927,9 @@ impl FormulaEngineCore {
             let bucket = &sh.range_subs[b_idx];
             if r >= bucket.r0 && r <= bucket.r1 && c >= bucket.c0 && c <= bucket.c1 {
                 for &pid in &bucket.node_ids {
-                    if !dirty[pid] {
-                        dirty[pid] = true;
-                        q.push_back(pid);
+                    if dirty_marks[pid] != gen_id {
+                        dirty_marks[pid] = gen_id;
+                        dirty_list.push(pid);
                     }
                 }
             }
@@ -735,10 +942,10 @@ impl FormulaEngineCore {
                     && r <= br.r1
                     && c >= br.c0
                     && c <= br.c1
-                    && !dirty[nid]
+                    && dirty_marks[nid] != gen_id
                 {
-                    dirty[nid] = true;
-                    q.push_back(nid);
+                    dirty_marks[nid] = gen_id;
+                    dirty_list.push(nid);
                 }
             }
         }
@@ -889,10 +1096,11 @@ impl FormulaEngineCore {
         let mut iterations = 0usize;
         while !pending.is_empty() && iterations < 128 {
             iterations += 1;
-            let n = self.nodes.len();
-            let mut dirty = vec![false; n];
-            let mut q = VecDeque::new();
+            let gen_id = self.next_dirty_gen();
+            let mut dirty_list = std::mem::take(&mut self.dirty_list);
+            dirty_list.clear();
             for (s, c_key) in pending.drain(..) {
+                self.invalidate_lookup_cache_sheet(s);
                 let Some(sh) = self.sheets.get(s) else {
                     continue;
                 };
@@ -902,27 +1110,38 @@ impl FormulaEngineCore {
                     &self.nodes,
                     s,
                     c_key,
-                    &mut dirty,
-                    &mut q,
+                    &mut self.dirty_marks,
+                    gen_id,
+                    &mut dirty_list,
                 );
             }
-            while let Some(cur) = q.pop_front() {
+            let mut head = 0usize;
+            while head < dirty_list.len() {
+                let cur = dirty_list[head];
+                head += 1;
                 for &nxt in &self.adj_fwd[cur] {
-                    if !dirty[nxt] {
-                        dirty[nxt] = true;
-                        q.push_back(nxt);
+                    if self.dirty_marks[nxt] != gen_id {
+                        self.dirty_marks[nxt] = gen_id;
+                        dirty_list.push(nxt);
                     }
                 }
             }
-            if !dirty.iter().any(|&d| d) {
+            if dirty_list.is_empty() {
+                self.dirty_list = dirty_list;
                 break;
             }
-            for i in 0..self.topo_order.len() {
-                let node_id = self.topo_order[i];
-                if dirty[node_id] {
+            if dirty_list.len() > 1 {
+                let ranks = &self.topo_rank;
+                dirty_list.sort_unstable_by_key(|&nid| ranks[nid]);
+            }
+            for &node_id in &dirty_list {
+                if self.topo_rank[node_id] != usize::MAX {
+                    let ns = self.nodes[node_id].sheet;
+                    self.invalidate_lookup_cache_sheet(ns);
                     self.eval_and_store_node(node_id, Some(&mut pending));
                 }
             }
+            self.dirty_list = dirty_list;
         }
     }
 
@@ -1002,7 +1221,8 @@ impl FormulaEngineCore {
             }
             Ast::Name { sheet, name } => {
                 if sheet.is_none()
-                    && let Some(bound) = self.lookup_scope(&name.to_ascii_uppercase())
+                    && !self.scopes.is_empty()
+                    && let Some(bound) = self.lookup_scope(name)
                 {
                     return bound.unwrap_or(FormulaValue::Scalar(FormulaScalar::Empty));
                 }
@@ -1120,6 +1340,94 @@ impl FormulaEngineCore {
                     items,
                 })
             }
+            Ast::StructuredRef { table, spec } => {
+                let rr = match resolve_structured_ref_static(
+                    &self.tables,
+                    &self.table_idx_by_lower,
+                    table.as_deref(),
+                    spec,
+                    self.cur_sheet,
+                    self.cur_row,
+                    self.cur_col,
+                ) {
+                    Ok(v) => v,
+                    Err(e) => return FormulaValue::Scalar(FormulaScalar::Error(e)),
+                };
+                let rows = rr.r1.saturating_sub(rr.r0) + 1;
+                let cols = rr.c1.saturating_sub(rr.c0) + 1;
+                if rows == 1 && cols == 1 {
+                    return FormulaValue::Scalar(self.get_scalar(rr.sheet_start, rr.r0, rr.c0));
+                }
+                let Some(total) = rows.checked_mul(cols) else {
+                    return FormulaValue::Scalar(FormulaScalar::Error(FormulaError::Num));
+                };
+                if total > MAX_ARRAY_CELLS {
+                    return FormulaValue::Scalar(FormulaScalar::Error(FormulaError::Num));
+                }
+                let mut items = Vec::with_capacity(total);
+                for r in rr.r0..=rr.r1 {
+                    for c in rr.c0..=rr.c1 {
+                        items.push(self.get_scalar(rr.sheet_start, r, c));
+                    }
+                }
+                FormulaValue::Array(ArrayVal { rows, cols, items })
+            }
+            Ast::Union { .. } => FormulaValue::Scalar(FormulaScalar::Error(FormulaError::Value)),
+            Ast::Unary {
+                op: UnaryOp::ImplicitIntersect,
+                arg,
+            } => {
+                if let Some(res) = self.resolve_ref(arg) {
+                    let rr = match res {
+                        Ok(v) => v,
+                        Err(e) => return FormulaValue::Scalar(FormulaScalar::Error(e)),
+                    };
+                    if rr.r0 == rr.r1 && rr.c0 == rr.c1 {
+                        return FormulaValue::Scalar(self.get_scalar(rr.sheet_start, rr.r0, rr.c0));
+                    }
+                    if rr.c0 == rr.c1 {
+                        if self.cur_row >= rr.r0 && self.cur_row <= rr.r1 {
+                            return FormulaValue::Scalar(self.get_scalar(
+                                rr.sheet_start,
+                                self.cur_row,
+                                rr.c0,
+                            ));
+                        }
+                        return FormulaValue::Scalar(FormulaScalar::Error(FormulaError::Value));
+                    }
+                    if rr.r0 == rr.r1 {
+                        if self.cur_col >= rr.c0 && self.cur_col <= rr.c1 {
+                            return FormulaValue::Scalar(self.get_scalar(
+                                rr.sheet_start,
+                                rr.r0,
+                                self.cur_col,
+                            ));
+                        }
+                        return FormulaValue::Scalar(FormulaScalar::Error(FormulaError::Value));
+                    }
+                    if self.cur_row >= rr.r0
+                        && self.cur_row <= rr.r1
+                        && self.cur_col >= rr.c0
+                        && self.cur_col <= rr.c1
+                    {
+                        return FormulaValue::Scalar(self.get_scalar(
+                            rr.sheet_start,
+                            self.cur_row,
+                            self.cur_col,
+                        ));
+                    }
+                    return FormulaValue::Scalar(FormulaScalar::Error(FormulaError::Value));
+                }
+                match self.eval_ast(arg) {
+                    FormulaValue::Scalar(s) => FormulaValue::Scalar(s),
+                    FormulaValue::Array(a) => FormulaValue::Scalar(
+                        a.items.into_iter().next().unwrap_or(FormulaScalar::Empty),
+                    ),
+                    FormulaValue::Lambda(_) => {
+                        FormulaValue::Scalar(FormulaScalar::Error(FormulaError::Value))
+                    }
+                }
+            }
             Ast::Unary { op, arg } => match self.eval_ast(arg) {
                 FormulaValue::Array(arr) => FormulaValue::Array(ArrayVal {
                     rows: arr.rows,
@@ -1129,7 +1437,7 @@ impl FormulaEngineCore {
                         .iter()
                         .map(|it| match coerce_to_number(it) {
                             Ok(n) => FormulaScalar::Number(match op {
-                                UnaryOp::Plus => n,
+                                UnaryOp::Plus | UnaryOp::ImplicitIntersect => n,
                                 UnaryOp::Minus => -n,
                             }),
                             Err(e) => FormulaScalar::Error(e),
@@ -1140,7 +1448,7 @@ impl FormulaEngineCore {
                     let v = other.into_scalar();
                     match coerce_to_number(&v) {
                         Ok(n) => FormulaValue::Scalar(FormulaScalar::Number(match op {
-                            UnaryOp::Plus => n,
+                            UnaryOp::Plus | UnaryOp::ImplicitIntersect => n,
                             UnaryOp::Minus => -n,
                         })),
                         Err(e) => FormulaValue::Scalar(FormulaScalar::Error(e)),
@@ -1182,9 +1490,9 @@ impl FormulaEngineCore {
                 }
                 _ => FormulaValue::Scalar(FormulaScalar::Error(FormulaError::Value)),
             },
-            Ast::Call { fn_name, args } => {
+            Ast::Call { target, args } => {
                 if !self.scopes.is_empty()
-                    && let Some(bound) = self.lookup_scope(fn_name)
+                    && let Some(bound) = self.lookup_scope(target.as_str())
                 {
                     return match bound {
                         Some(FormulaValue::Lambda(lam)) => {
@@ -1200,8 +1508,24 @@ impl FormulaEngineCore {
                         _ => FormulaValue::Scalar(FormulaScalar::Error(FormulaError::Value)),
                     };
                 }
-                evaluate_function(self, fn_name, args)
+                evaluate_function(self, target, args)
             }
+        }
+    }
+
+    #[inline]
+    fn try_eval_simple_scalar<'a>(&'a self, ast: &'a Ast) -> Option<&'a FormulaScalar> {
+        match ast {
+            Ast::Lit(s) => Some(s),
+            Ast::Cell {
+                sheet: None,
+                row,
+                col,
+            } => Some(
+                self.get_scalar_ref(self.cur_sheet, *row, *col)
+                    .unwrap_or(&FormulaScalar::Empty),
+            ),
+            _ => None,
         }
     }
 
@@ -1217,6 +1541,12 @@ impl FormulaEngineCore {
                 Some(Err(e)) => FormulaValue::Scalar(FormulaScalar::Error(e)),
                 None => FormulaValue::Scalar(FormulaScalar::Error(FormulaError::Value)),
             };
+        }
+        if let (Some(ls), Some(rs)) = (
+            self.try_eval_simple_scalar(left),
+            self.try_eval_simple_scalar(right),
+        ) {
+            return FormulaValue::Scalar(eval_binary_scalar(op, ls, rs));
         }
         let lv = self.eval_ast(left);
         if let FormulaValue::Scalar(FormulaScalar::Error(e)) = lv {
@@ -1356,9 +1686,7 @@ impl FormulaEngineCore {
                 Ok(())
             }
             CellSeed::Scalar(s) => {
-                self.lookup_cache.clear();
-                self.mru_key = None;
-                self.mru_map = None;
+                self.invalidate_lookup_cache_sheet(sheet);
                 let existing_formula = self.sheets[sheet].formulas.remove(&key);
                 let was_cyclic = existing_formula.is_some_and(|fid| self.nodes[fid].is_cyclic);
                 let mut secondary: Vec<(usize, u64)> = Vec::new();
@@ -1390,12 +1718,10 @@ impl FormulaEngineCore {
                 };
                 self.set_scalar(sheet, row, col, s);
 
-                let n = self.nodes.len();
-                let mut dirty = vec![false; n];
-                let mut q = VecDeque::new();
-                if existing_formula.is_some()
-                    && let Some(fid) = existing_formula
-                {
+                let gen_id = self.next_dirty_gen();
+                let mut dirty_list = std::mem::take(&mut self.dirty_list);
+                dirty_list.clear();
+                if let Some(fid) = existing_formula {
                     let transferred = std::mem::take(&mut self.adj_fwd[fid]);
                     let p_subs = self.sheets[sheet].point_subs.entry(key).or_default();
                     for &nxt in &transferred {
@@ -1404,17 +1730,17 @@ impl FormulaEngineCore {
                         }
                     }
                     for nxt in transferred {
-                        if !dirty[nxt] {
-                            dirty[nxt] = true;
-                            q.push_back(nxt);
+                        if self.dirty_marks[nxt] != gen_id {
+                            self.dirty_marks[nxt] = gen_id;
+                            dirty_list.push(nxt);
                         }
                     }
                 }
                 if let Some(owner_id) = existing_spill_owner
-                    && !dirty[owner_id]
+                    && self.dirty_marks[owner_id] != gen_id
                 {
-                    dirty[owner_id] = true;
-                    q.push_back(owner_id);
+                    self.dirty_marks[owner_id] = gen_id;
+                    dirty_list.push(owner_id);
                 }
                 Self::enqueue_cell_subscribers(
                     &self.sheets[sheet],
@@ -1422,25 +1748,37 @@ impl FormulaEngineCore {
                     &self.nodes,
                     sheet,
                     key,
-                    &mut dirty,
-                    &mut q,
+                    &mut self.dirty_marks,
+                    gen_id,
+                    &mut dirty_list,
                 );
-                while let Some(cur) = q.pop_front() {
+                let mut head = 0usize;
+                while head < dirty_list.len() {
+                    let cur = dirty_list[head];
+                    head += 1;
                     for &nxt in &self.adj_fwd[cur] {
-                        if !dirty[nxt] {
-                            dirty[nxt] = true;
-                            q.push_back(nxt);
+                        if self.dirty_marks[nxt] != gen_id {
+                            self.dirty_marks[nxt] = gen_id;
+                            dirty_list.push(nxt);
                         }
                     }
                 }
-                if dirty.iter().any(|&d| d) {
-                    for i in 0..self.topo_order.len() {
-                        let node_id = self.topo_order[i];
-                        if dirty[node_id] {
+                if !dirty_list.is_empty() {
+                    if dirty_list.len() > 1 {
+                        let ranks = &self.topo_rank;
+                        dirty_list.sort_unstable_by_key(|&nid| ranks[nid]);
+                    }
+                    for &node_id in &dirty_list {
+                        if self.topo_rank[node_id] != usize::MAX {
+                            let ns = self.nodes[node_id].sheet;
+                            if ns != sheet {
+                                self.invalidate_lookup_cache_sheet(ns);
+                            }
                             self.eval_and_store_node(node_id, Some(&mut secondary));
                         }
                     }
                 }
+                self.dirty_list = dirty_list;
                 if !secondary.is_empty() {
                     self.propagate_spilled_changes(secondary);
                 }
@@ -1507,6 +1845,20 @@ impl FormulaEngineCore {
                 .get(&(None, up))
                 .and_then(|&idx| defined_names[idx].ast.as_deref())
         };
+        let tables = &self.tables;
+        let table_idx_by_lower = &self.table_idx_by_lower;
+        let mut res_sref = |t_name: Option<&str>, spec: &str, si: usize| -> Option<DepTarget> {
+            resolve_structured_ref_static(tables, table_idx_by_lower, t_name, spec, si, row, col)
+                .ok()
+                .map(|rr| DepTarget {
+                    sheet_start: rr.sheet_start,
+                    sheet_end: rr.sheet_end,
+                    r0: rr.r0,
+                    c0: rr.c0,
+                    r1: rr.r1,
+                    c1: rr.c1,
+                })
+        };
         collect_dependencies_into(
             ast,
             sheet,
@@ -1514,6 +1866,7 @@ impl FormulaEngineCore {
             &mut res_sheet,
             &mut bounds_fn,
             &mut res_dn,
+            &mut res_sref,
             &mut deps,
             &mut stack,
         );
@@ -1747,10 +2100,7 @@ impl FormulaEngineCore {
                 None => Some(Err(FormulaError::Ref)),
             },
             Ast::Name { sheet, name } => {
-                if sheet.is_none()
-                    && !self.scopes.is_empty()
-                    && self.lookup_scope(&name.to_ascii_uppercase()).is_some()
-                {
+                if sheet.is_none() && !self.scopes.is_empty() && self.lookup_scope(name).is_some() {
                     return None;
                 }
                 let target = self
@@ -1850,6 +2200,60 @@ impl FormulaEngineCore {
                         r1: rr1,
                         c1: cc1,
                     }))
+                }
+            }
+            Ast::StructuredRef { table, spec } => Some(resolve_structured_ref_static(
+                &self.tables,
+                &self.table_idx_by_lower,
+                table.as_deref(),
+                spec,
+                self.cur_sheet,
+                self.cur_row,
+                self.cur_col,
+            )),
+            Ast::Unary {
+                op: UnaryOp::ImplicitIntersect,
+                arg,
+            } => {
+                let rr = match self.resolve_ref_inner(arg, active_dns)? {
+                    Ok(v) => v,
+                    Err(e) => return Some(Err(e)),
+                };
+                if rr.r0 == rr.r1 && rr.c0 == rr.c1 {
+                    Some(Ok(rr))
+                } else if rr.c0 == rr.c1 && self.cur_row >= rr.r0 && self.cur_row <= rr.r1 {
+                    Some(Ok(ResolvedRange {
+                        sheet_start: rr.sheet_start,
+                        sheet_end: rr.sheet_start,
+                        r0: self.cur_row,
+                        c0: rr.c0,
+                        r1: self.cur_row,
+                        c1: rr.c0,
+                    }))
+                } else if rr.r0 == rr.r1 && self.cur_col >= rr.c0 && self.cur_col <= rr.c1 {
+                    Some(Ok(ResolvedRange {
+                        sheet_start: rr.sheet_start,
+                        sheet_end: rr.sheet_start,
+                        r0: rr.r0,
+                        c0: self.cur_col,
+                        r1: rr.r0,
+                        c1: self.cur_col,
+                    }))
+                } else if self.cur_row >= rr.r0
+                    && self.cur_row <= rr.r1
+                    && self.cur_col >= rr.c0
+                    && self.cur_col <= rr.c1
+                {
+                    Some(Ok(ResolvedRange {
+                        sheet_start: rr.sheet_start,
+                        sheet_end: rr.sheet_start,
+                        r0: self.cur_row,
+                        c0: self.cur_col,
+                        r1: self.cur_row,
+                        c1: self.cur_col,
+                    }))
+                } else {
+                    Some(Err(FormulaError::Value))
                 }
             }
             _ => None,
@@ -2020,6 +2424,115 @@ impl EvalHost for FormulaEngineCore {
         }
         Ok(())
     }
+    fn for_each_range_pair_numbers(
+        &self,
+        r1: ResolvedRange,
+        r2: ResolvedRange,
+        f: &mut dyn FnMut(f64, f64) -> Result<(), FormulaError>,
+    ) -> Result<(), FormulaError> {
+        let rows1 = r1.r1.saturating_sub(r1.r0) + 1;
+        let cols1 = r1.c1.saturating_sub(r1.c0) + 1;
+        let rows2 = r2.r1.saturating_sub(r2.r0) + 1;
+        let cols2 = r2.c1.saturating_sub(r2.c0) + 1;
+        let n1 = rows1.saturating_mul(cols1);
+        let n2 = rows2.saturating_mul(cols2);
+        let s1 = r1.sheet_start;
+        let s2 = r2.sheet_start;
+        if n1 != n2 || r1.sheet_start != r1.sheet_end || r2.sheet_start != r2.sheet_end {
+            // Preserve error-before-shape-mismatch priority
+            self.for_each_range_non_empty(r1, &mut |sc| {
+                if let FormulaScalar::Error(e) = sc {
+                    return Err(*e);
+                }
+                Ok(())
+            })?;
+            self.for_each_range_non_empty(r2, &mut |sc| {
+                if let FormulaScalar::Error(e) = sc {
+                    return Err(*e);
+                }
+                Ok(())
+            })?;
+            return Err(FormulaError::Na);
+        }
+        let sh1 = self.sheets.get(s1);
+        let sh2 = self.sheets.get(s2);
+        let empty = FormulaScalar::Empty;
+        if rows1 == rows2 && cols1 == cols2 {
+            for dr in 0..rows1 {
+                let row1 = sh1
+                    .and_then(|sh| sh.pages.get((r1.r0 + dr) >> PAGE_SHIFT))
+                    .and_then(|opt| opt.as_ref())
+                    .and_then(|page| page.get((r1.r0 + dr) & PAGE_MASK));
+                let row2 = sh2
+                    .and_then(|sh| sh.pages.get((r2.r0 + dr) >> PAGE_SHIFT))
+                    .and_then(|opt| opt.as_ref())
+                    .and_then(|page| page.get((r2.r0 + dr) & PAGE_MASK));
+                if row1.is_none() && row2.is_none() {
+                    continue;
+                }
+                for dc in 0..cols1 {
+                    let v1 = row1.and_then(|r| r.get(r1.c0 + dc)).unwrap_or(&empty);
+                    if let FormulaScalar::Error(e) = v1 {
+                        return Err(*e);
+                    }
+                    let v2 = row2.and_then(|r| r.get(r2.c0 + dc)).unwrap_or(&empty);
+                    if let FormulaScalar::Error(e) = v2 {
+                        // Check remaining cells of r1 for an earlier error to match exact priority
+                        for dr_rem in dr..rows1 {
+                            let c_start = if dr_rem == dr { dc + 1 } else { 0 };
+                            if let Some(rr) = sh1
+                                .and_then(|sh| sh.pages.get((r1.r0 + dr_rem) >> PAGE_SHIFT))
+                                .and_then(|opt| opt.as_ref())
+                                .and_then(|page| page.get((r1.r0 + dr_rem) & PAGE_MASK))
+                            {
+                                for dc_rem in c_start..cols1 {
+                                    if let Some(FormulaScalar::Error(e1)) = rr.get(r1.c0 + dc_rem) {
+                                        return Err(*e1);
+                                    }
+                                }
+                            }
+                        }
+                        return Err(*e);
+                    }
+                    if let (FormulaScalar::Number(x), FormulaScalar::Number(y)) = (v1, v2) {
+                        if !x.is_finite() || !y.is_finite() {
+                            return Err(FormulaError::Num);
+                        }
+                        f(*x, *y)?;
+                    }
+                }
+            }
+        } else {
+            for idx in 0..n1 {
+                let rr1 = r1.r0 + idx / cols1;
+                let cc1 = r1.c0 + idx % cols1;
+                let rr2 = r2.r0 + idx / cols2;
+                let cc2 = r2.c0 + idx % cols2;
+                let v1 = self.get_scalar_ref(s1, rr1, cc1).unwrap_or(&empty);
+                if let FormulaScalar::Error(e) = v1 {
+                    return Err(*e);
+                }
+                let v2 = self.get_scalar_ref(s2, rr2, cc2).unwrap_or(&empty);
+                if let FormulaScalar::Error(e) = v2 {
+                    for rem in (idx + 1)..n1 {
+                        let er1 = r1.r0 + rem / cols1;
+                        let ec1 = r1.c0 + rem % cols1;
+                        if let Some(FormulaScalar::Error(e1)) = self.get_scalar_ref(s1, er1, ec1) {
+                            return Err(*e1);
+                        }
+                    }
+                    return Err(*e);
+                }
+                if let (FormulaScalar::Number(x), FormulaScalar::Number(y)) = (v1, v2) {
+                    if !x.is_finite() || !y.is_finite() {
+                        return Err(FormulaError::Num);
+                    }
+                    f(*x, *y)?;
+                }
+            }
+        }
+        Ok(())
+    }
     fn count_range_non_blank(&self, cr: ResolvedRange) -> usize {
         let mut count = 0usize;
         for s in cr.sheet_start..=cr.sheet_end {
@@ -2066,60 +2579,60 @@ impl EvalHost for FormulaEngineCore {
         &mut self,
         cr: ResolvedRange,
         is_row_major: bool,
-        key: &LookupKey,
+        needle: &FormulaScalar,
     ) -> Option<usize> {
-        let sheet = cr.sheet_start;
-        let r0 = cr.r0;
-        let c0 = cr.c0;
-        let r1 = cr.r1;
-        let c1 = cr.c1;
         let ck = LookupCacheKey {
-            sheet,
-            r0,
-            c0,
-            r1,
-            c1,
+            sheet: cr.sheet_start,
+            r0: cr.r0,
+            c0: cr.c0,
+            r1: cr.r1,
+            c1: cr.c1,
             is_row_major,
         };
-        if self.mru_key == Some(ck)
-            && let Some(ref map) = self.mru_map
-        {
-            return map.get(key).copied();
+        if self.mru_key != Some(ck) {
+            self.load_lookup_mru(ck);
         }
-        if let Some(existing) = self.lookup_cache.get(&sheet).and_then(|m| m.get(&ck)) {
-            let res = existing.get(key).copied();
-            self.mru_key = Some(ck);
-            self.mru_map = Some(existing.clone());
-            return res;
+        self.mru_map.as_ref().and_then(|idx| idx.get(needle))
+    }
+    fn lookup_exact_cached_cell(
+        &mut self,
+        cr: ResolvedRange,
+        is_row_major: bool,
+        needle_sheet: usize,
+        needle_row: usize,
+        needle_col: usize,
+    ) -> Option<Result<Option<usize>, FormulaError>> {
+        let ck = LookupCacheKey {
+            sheet: cr.sheet_start,
+            r0: cr.r0,
+            c0: cr.c0,
+            r1: cr.r1,
+            c1: cr.c1,
+            is_row_major,
+        };
+        if self.mru_key != Some(ck) {
+            self.load_lookup_mru(ck);
         }
-        let mut map = HashMap::new();
-        if is_row_major {
-            for k in 0..=(c1.saturating_sub(c0)) {
-                let s = self.get_scalar(sheet, r0, c0 + k);
-                if let Some(lk) = scalar_to_lookup_key(&s) {
-                    map.entry(lk).or_insert(k);
-                }
-            }
+        let empty = FormulaScalar::Empty;
+        let needle = if needle_row < EXCEL_MAX_ROWS && needle_col < EXCEL_MAX_COLS {
+            self.sheets
+                .get(needle_sheet)
+                .and_then(|sh| sh.pages.get(needle_row >> PAGE_SHIFT))
+                .and_then(|opt| opt.as_ref())
+                .and_then(|page| page.get(needle_row & PAGE_MASK))
+                .and_then(|r| r.get(needle_col))
+                .unwrap_or(&empty)
         } else {
-            for k in 0..=(r1.saturating_sub(r0)) {
-                let s = self.get_scalar(sheet, r0 + k, c0);
-                if let Some(lk) = scalar_to_lookup_key(&s) {
-                    map.entry(lk).or_insert(k);
-                }
+            &empty
+        };
+        match needle {
+            FormulaScalar::Error(e) => return Some(Err(*e)),
+            FormulaScalar::Str(s) if s.contains('*') || s.contains('?') || s.contains('~') => {
+                return None;
             }
+            _ => {}
         }
-        let res = map.get(key).copied();
-        if let Some(prev_k) = self.mru_key.take()
-            && let Some(prev_m) = self.mru_map.take()
-        {
-            self.lookup_cache
-                .entry(prev_k.sheet)
-                .or_default()
-                .insert(prev_k, prev_m);
-        }
-        self.mru_key = Some(ck);
-        self.mru_map = Some(map);
-        res
+        Some(Ok(self.mru_map.as_ref().and_then(|idx| idx.get(needle))))
     }
     fn lookup_indirect(&self, ref_text: &str) -> FormulaScalar {
         let mut target_s = self.cur_sheet;
@@ -2165,11 +2678,15 @@ impl EvalHost for FormulaEngineCore {
         }
     }
     fn push_scope(&mut self) {
-        self.scopes.push(HashMap::new());
+        self.scopes.push(Vec::new());
     }
     fn set_scope_var(&mut self, name_upper: String, val: FormulaValue) {
         if let Some(top) = self.scopes.last_mut() {
-            top.insert(name_upper, Some(val));
+            if let Some((_, existing)) = top.iter_mut().find(|(k, _)| k == &name_upper) {
+                *existing = Some(val);
+            } else {
+                top.push((name_upper, Some(val)));
+            }
         }
     }
     fn pop_scope(&mut self) {
@@ -2193,6 +2710,227 @@ impl EvalHost for FormulaEngineCore {
         let Ast::Name { name, sheet: None } = ast else {
             return false;
         };
-        matches!(self.lookup_scope(&name.to_ascii_uppercase()), Some(None))
+        matches!(self.lookup_scope(name), Some(None))
     }
+    fn get_cell_formula(&self, sheet: usize, row: usize, col: usize) -> Option<&str> {
+        self.get_formula(sheet, row, col)
+    }
+    fn sheet_count(&self) -> usize {
+        self.sheets.len()
+    }
+    fn resolve_sheet_name(&self, name: &str) -> Option<usize> {
+        self.resolve_sheet_name_or_idx(name)
+    }
+}
+
+fn unescape_structured_ref(s: &str) -> Cow<'_, str> {
+    if !s.as_bytes().contains(&b'\'') {
+        return Cow::Borrowed(s);
+    }
+    let mut out = String::with_capacity(s.len());
+    let mut chars = s.chars();
+    while let Some(c) = chars.next() {
+        if c == '\''
+            && let Some(nxt) = chars.next()
+        {
+            out.push(nxt);
+        } else {
+            out.push(c);
+        }
+    }
+    Cow::Owned(out)
+}
+
+#[inline]
+fn strip_outer_brackets(s: &str) -> &str {
+    let t = s.trim();
+    if t.starts_with('[') && t.ends_with(']') && t.len() >= 2 {
+        &t[1..t.len() - 1]
+    } else {
+        t
+    }
+}
+
+fn find_sref_top_level(spec: &str, sep: u8) -> Option<usize> {
+    let bytes = spec.as_bytes();
+    let mut depth = 0usize;
+    let mut i = 0usize;
+    while i < bytes.len() {
+        if bytes[i] == b'\'' && i + 1 < bytes.len() {
+            i += 2;
+            continue;
+        }
+        if bytes[i] == b'[' {
+            depth += 1;
+        } else if bytes[i] == b']' {
+            depth = depth.saturating_sub(1);
+        } else if bytes[i] == sep && depth == 0 {
+            return Some(i);
+        }
+        i += 1;
+    }
+    None
+}
+
+fn resolve_structured_ref_static(
+    tables: &[TableDef],
+    table_idx_by_lower: &HashMap<String, usize>,
+    table_name: Option<&str>,
+    spec: &str,
+    cur_sheet: usize,
+    cur_row: usize,
+    cur_col: usize,
+) -> Result<ResolvedRange, FormulaError> {
+    let table = if let Some(name) = table_name {
+        if tables.len() <= 16 {
+            tables
+                .iter()
+                .find(|t| t.name.eq_ignore_ascii_case(name))
+                .ok_or(FormulaError::Name)?
+        } else {
+            let &idx = table_idx_by_lower
+                .get(&name.to_lowercase())
+                .ok_or(FormulaError::Name)?;
+            &tables[idx]
+        }
+    } else {
+        tables
+            .iter()
+            .find(|t| {
+                t.sheet_idx == cur_sheet
+                    && cur_row >= t.r0
+                    && cur_row <= t.r1
+                    && cur_col >= t.c0
+                    && cur_col <= t.c1
+            })
+            .ok_or(FormulaError::Ref)?
+    };
+
+    let mut use_headers = false;
+    let mut use_data = false;
+    let mut use_totals = false;
+    let mut use_all = false;
+    let mut use_this_row = false;
+    let mut col_start: Option<Cow<'_, str>> = None;
+    let mut col_end: Option<Cow<'_, str>> = None;
+
+    let mut rest_spec = spec;
+    loop {
+        let (raw_part, next_rest) = match find_sref_top_level(rest_spec, b',') {
+            Some(pos) => (&rest_spec[..pos], Some(&rest_spec[pos + 1..])),
+            None => (rest_spec, None),
+        };
+        let mut p = raw_part.trim();
+        if !p.is_empty() {
+            if let Some(rest) = p.strip_prefix('@') {
+                use_this_row = true;
+                p = rest.trim();
+            }
+            if !p.is_empty() {
+                if let Some(colon_pos) = find_sref_top_level(p, b':')
+                    && find_sref_top_level(&p[colon_pos + 1..], b':').is_none()
+                {
+                    let c1 = unescape_structured_ref(strip_outer_brackets(&p[..colon_pos]));
+                    let c2 = unescape_structured_ref(strip_outer_brackets(&p[colon_pos + 1..]));
+                    col_start = Some(c1);
+                    col_end = Some(c2);
+                } else {
+                    let inner = unescape_structured_ref(strip_outer_brackets(p));
+                    if inner.eq_ignore_ascii_case("#Headers") {
+                        use_headers = true;
+                    } else if inner.eq_ignore_ascii_case("#Data") {
+                        use_data = true;
+                    } else if inner.eq_ignore_ascii_case("#Totals") {
+                        use_totals = true;
+                    } else if inner.eq_ignore_ascii_case("#All") {
+                        use_all = true;
+                    } else if inner.eq_ignore_ascii_case("#This Row") {
+                        use_this_row = true;
+                    } else if !inner.is_empty() {
+                        col_start = Some(inner);
+                    }
+                }
+            }
+        }
+        match next_rest {
+            Some(nr) => rest_spec = nr,
+            None => break,
+        }
+    }
+
+    let (r0, r1) = if use_this_row {
+        if cur_row < table.r0 || cur_row > table.r1 {
+            return Err(FormulaError::Value);
+        }
+        (cur_row, cur_row)
+    } else if use_all {
+        (table.r0, table.r1)
+    } else if !use_headers && !use_data && !use_totals {
+        let dr0 = table.r0 + table.header_row_count;
+        let dr1 = table.r1.saturating_sub(table.totals_row_count);
+        if dr0 > dr1 {
+            return Err(FormulaError::Ref);
+        }
+        (dr0, dr1)
+    } else {
+        let mut min_r = usize::MAX;
+        let mut max_r = 0usize;
+        if use_headers {
+            if table.header_row_count == 0 {
+                return Err(FormulaError::Ref);
+            }
+            min_r = min_r.min(table.r0);
+            max_r = max_r.max(table.r0 + table.header_row_count - 1);
+        }
+        if use_data {
+            let dr0 = table.r0 + table.header_row_count;
+            let dr1 = table.r1.saturating_sub(table.totals_row_count);
+            if dr0 > dr1 {
+                return Err(FormulaError::Ref);
+            }
+            min_r = min_r.min(dr0);
+            max_r = max_r.max(dr1);
+        }
+        if use_totals {
+            if table.totals_row_count == 0 || table.totals_row_count > table.r1 - table.r0 + 1 {
+                return Err(FormulaError::Ref);
+            }
+            let tr0 = table.r1 + 1 - table.totals_row_count;
+            min_r = min_r.min(tr0);
+            max_r = max_r.max(table.r1);
+        }
+        if min_r > max_r {
+            return Err(FormulaError::Ref);
+        }
+        (min_r, max_r)
+    };
+
+    let (c0, c1) = if let Some(cs) = col_start {
+        let idx0 = table
+            .columns
+            .iter()
+            .position(|c| c.eq_ignore_ascii_case(&cs))
+            .ok_or(FormulaError::Ref)?;
+        if let Some(ce) = col_end {
+            let idx1 = table
+                .columns
+                .iter()
+                .position(|c| c.eq_ignore_ascii_case(&ce))
+                .ok_or(FormulaError::Ref)?;
+            (table.c0 + idx0.min(idx1), table.c0 + idx0.max(idx1))
+        } else {
+            (table.c0 + idx0, table.c0 + idx0)
+        }
+    } else {
+        (table.c0, table.c1)
+    };
+
+    Ok(ResolvedRange {
+        sheet_start: table.sheet_idx,
+        sheet_end: table.sheet_idx,
+        r0,
+        c0,
+        r1,
+        c1,
+    })
 }

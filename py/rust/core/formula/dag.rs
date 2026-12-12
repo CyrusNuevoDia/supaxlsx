@@ -19,25 +19,27 @@ pub enum DagWork<'a> {
 }
 
 #[allow(clippy::too_many_arguments)]
-pub fn collect_dependencies_into<'a, F1, F2, F3>(
+pub fn collect_dependencies_into<'a, F1, F2, F3, F4>(
     root: &'a Ast,
     current_sheet: usize,
     clamp_open_ranges: bool,
     resolve_sheet_range: &mut F1,
     get_used_bounds: &mut F2,
     resolve_defined_name: &mut F3,
+    resolve_structured_ref: &mut F4,
     deps: &mut Vec<DepTarget>,
     stack: &mut Vec<DagWork<'a>>,
 ) where
     F1: FnMut(usize, Option<&SheetRef>) -> Option<(usize, usize)>,
     F2: FnMut(usize) -> (isize, isize),
     F3: FnMut(&str, usize) -> Option<&'a Ast>,
+    F4: FnMut(Option<&str>, &str, usize) -> Option<DepTarget>,
 {
     deps.clear();
     stack.clear();
     stack.push(DagWork::Visit(root, current_sheet));
     let mut visited_dns: Option<HashSet<(*const Ast, usize)>> = None;
-    let mut shadowed: Vec<String> = Vec::new();
+    let mut shadowed: Vec<&'a str> = Vec::new();
 
     while let Some(work) = stack.pop() {
         match work {
@@ -46,7 +48,7 @@ pub fn collect_dependencies_into<'a, F1, F2, F3>(
                 continue;
             }
             DagWork::PushShadow(name) => {
-                shadowed.push(name.to_ascii_uppercase());
+                shadowed.push(name);
                 continue;
             }
             DagWork::Visit(node, s_ctx) => match node {
@@ -109,11 +111,8 @@ pub fn collect_dependencies_into<'a, F1, F2, F3>(
                     }
                 }
                 Ast::Name { sheet, name } => {
-                    if sheet.is_none() {
-                        let up = name.to_ascii_uppercase();
-                        if shadowed.iter().any(|s| s == &up) {
-                            continue;
-                        }
+                    if sheet.is_none() && shadowed.contains(&name.as_str()) {
+                        continue;
                     }
                     let s = resolve_sheet_range(s_ctx, sheet.as_ref())
                         .map(|(a, _)| a)
@@ -136,7 +135,8 @@ pub fn collect_dependencies_into<'a, F1, F2, F3>(
                     stack.push(DagWork::Visit(right, s_ctx));
                     stack.push(DagWork::Visit(left, s_ctx));
                 }
-                Ast::Call { fn_name, args } => {
+                Ast::Call { target, args } => {
+                    let fn_name = target.as_str();
                     if fn_name == "LET" && args.len() >= 3 {
                         stack.push(DagWork::PopScope(shadowed.len()));
                         if let Some(body) = args.last() {
@@ -174,6 +174,16 @@ pub fn collect_dependencies_into<'a, F1, F2, F3>(
                         for item in r {
                             stack.push(DagWork::Visit(item, s_ctx));
                         }
+                    }
+                }
+                Ast::StructuredRef { table, spec } => {
+                    if let Some(target) = resolve_structured_ref(table.as_deref(), spec, s_ctx) {
+                        deps.push(target);
+                    }
+                }
+                Ast::Union { areas } => {
+                    for a in areas.iter().rev() {
+                        stack.push(DagWork::Visit(a, s_ctx));
                     }
                 }
                 Ast::Lit(_) => {}

@@ -1,3 +1,4 @@
+use super::functions::resolve_fn_target;
 use super::lexer::{OpTok, Token, tokenize_formula};
 use super::types::{
     Ast, BinaryOp, EXCEL_MAX_COLS, EXCEL_MAX_ROWS, FormulaScalar, SheetRef, UnaryOp,
@@ -73,7 +74,7 @@ fn try_parse_col_only(raw: &str) -> Option<usize> {
     }
 }
 
-fn try_parse_row_only(tok: &Token) -> Option<usize> {
+fn try_parse_row_only(tok: &Token<'_>) -> Option<usize> {
     match tok {
         Token::Num(n) => {
             if n.is_finite() && *n >= 1.0 && *n <= (EXCEL_MAX_ROWS as f64) && n.fract() == 0.0 {
@@ -83,7 +84,7 @@ fn try_parse_row_only(tok: &Token) -> Option<usize> {
             }
         }
         Token::Ident(s) => {
-            let clean = s.strip_prefix('$').unwrap_or(s);
+            let clean = s.strip_prefix('$').unwrap_or(s.as_ref());
             let r = clean.parse::<usize>().ok()?;
             if (1..=EXCEL_MAX_ROWS).contains(&r) {
                 Some(r - 1)
@@ -95,7 +96,7 @@ fn try_parse_row_only(tok: &Token) -> Option<usize> {
     }
 }
 
-fn infix_bp(tok: &Token) -> Option<(u8, u8)> {
+fn infix_bp(tok: &Token<'_>) -> Option<(u8, u8)> {
     match tok {
         Token::Colon => Some((80, 81)),
         Token::Space => Some((75, 76)),
@@ -111,30 +112,39 @@ fn infix_bp(tok: &Token) -> Option<(u8, u8)> {
     }
 }
 
-struct Parser {
-    tokens: Vec<Token>,
+struct Parser<'a> {
+    tokens: Vec<Token<'a>>,
     pos: usize,
     depth: usize,
 }
 
-impl Parser {
-    fn peek(&self) -> &Token {
+impl<'a> Parser<'a> {
+    #[inline]
+    fn peek(&self) -> &Token<'a> {
         self.tokens.get(self.pos).unwrap_or(&Token::Eof)
     }
 
-    fn peek_next(&self) -> Option<&Token> {
+    #[inline]
+    fn peek_next(&self) -> Option<&Token<'a>> {
         self.tokens.get(self.pos + 1)
     }
 
-    fn next(&mut self) -> Token {
-        let tok = self.peek().clone();
+    #[inline]
+    fn next(&mut self) -> Token<'a> {
         if self.pos < self.tokens.len() {
+            let tok = std::mem::replace(&mut self.tokens[self.pos], Token::Eof);
             self.pos += 1;
+            tok
+        } else {
+            Token::Eof
         }
-        tok
     }
 
-    fn expect(&mut self, check: impl Fn(&Token) -> bool, msg: &str) -> Result<Token, String> {
+    fn expect(
+        &mut self,
+        check: impl Fn(&Token<'a>) -> bool,
+        msg: &str,
+    ) -> Result<Token<'a>, String> {
         if !check(self.peek()) {
             return Err(msg.to_owned());
         }
@@ -183,7 +193,10 @@ impl Parser {
                 let ok_next = self.peek_next().is_some_and(|nt| {
                     matches!(
                         nt,
-                        Token::Ident(_) | Token::SheetPrefix { .. } | Token::LParen
+                        Token::Ident(_)
+                            | Token::BracketSpec(_)
+                            | Token::SheetPrefix { .. }
+                            | Token::LParen
                     )
                 });
                 if !ok_next {
@@ -270,16 +283,36 @@ impl Parser {
                     arg: Box::new(arg),
                 })
             }
-            Token::LParen => {
-                let inner = self.parse_expr(0)?;
-                self.expect(|t| matches!(t, Token::RParen), "Expected ')'")?;
-                Ok(inner)
+            Token::At => {
+                let arg = self.parse_expr(72)?;
+                Ok(Ast::Unary {
+                    op: UnaryOp::ImplicitIntersect,
+                    arg: Box::new(arg),
+                })
             }
+            Token::LParen => {
+                let first = self.parse_expr(0)?;
+                if matches!(self.peek(), Token::Comma) {
+                    let mut areas = vec![first];
+                    while matches!(self.peek(), Token::Comma) {
+                        self.next();
+                        areas.push(self.parse_expr(0)?);
+                    }
+                    self.expect(|t| matches!(t, Token::RParen), "Expected ')'")?;
+                    return Ok(Ast::Union { areas });
+                }
+                self.expect(|t| matches!(t, Token::RParen), "Expected ')'")?;
+                Ok(first)
+            }
+            Token::BracketSpec(spec) => Ok(Ast::StructuredRef {
+                table: None,
+                spec: spec.to_owned(),
+            }),
             Token::LBrace => self.parse_array_lit(),
             Token::SheetPrefix { s0, s1 } => {
                 let sref = SheetRef {
-                    sheet_start: s0,
-                    sheet_end: s1,
+                    sheet_start: s0.into_owned(),
+                    sheet_end: s1.map(|x| x.into_owned()),
                 };
                 match self.next() {
                     Token::Num(v) => {
@@ -297,7 +330,7 @@ impl Parser {
                             c1: EXCEL_MAX_COLS - 1,
                         })
                     }
-                    Token::Ident(name) => Ok(self.resolve_ident_with_sheet(Some(sref), name)),
+                    Token::Ident(name) => Ok(self.resolve_ident_with_sheet(Some(sref), &name)),
                     _ => Err("Expected reference after sheet prefix".to_owned()),
                 }
             }
@@ -306,11 +339,19 @@ impl Parser {
                     self.next();
                     let args = self.parse_arg_list()?;
                     return Ok(Ast::Call {
-                        fn_name: name.to_ascii_uppercase(),
+                        target: resolve_fn_target(&name),
                         args,
                     });
                 }
-                Ok(self.resolve_ident_with_sheet(None, name))
+                if let Token::BracketSpec(_) = self.peek()
+                    && let Token::BracketSpec(spec) = self.next()
+                {
+                    return Ok(Ast::StructuredRef {
+                        table: Some(name.into_owned()),
+                        spec: spec.to_owned(),
+                    });
+                }
+                Ok(self.resolve_ident_with_sheet(None, &name))
             }
             _ => Err("Unexpected token in formula".to_owned()),
         }
@@ -340,11 +381,14 @@ impl Parser {
         Ok(args)
     }
 
-    fn resolve_ident_with_sheet(&self, sheet: Option<SheetRef>, raw: String) -> Ast {
-        if let Some((row, col)) = try_parse_cell_ref(&raw) {
+    fn resolve_ident_with_sheet(&self, sheet: Option<SheetRef>, raw: &str) -> Ast {
+        if let Some((row, col)) = try_parse_cell_ref(raw) {
             return Ast::Cell { sheet, row, col };
         }
-        Ast::Name { sheet, name: raw }
+        Ast::Name {
+            sheet,
+            name: raw.to_ascii_uppercase(),
+        }
     }
 
     fn parse_array_lit(&mut self) -> Result<Ast, String> {
@@ -373,69 +417,65 @@ impl Parser {
 }
 
 fn combine_range(lhs: Ast, rhs: Ast) -> Result<Ast, String> {
-    if let (
-        Ast::Cell {
+    match (lhs, rhs) {
+        (
+            Ast::Cell {
+                sheet: ls,
+                row: lr,
+                col: lc,
+            },
+            Ast::Cell {
+                sheet: _,
+                row: rr,
+                col: rc,
+            },
+        ) => Ok(Ast::Range {
             sheet: ls,
-            row: lr,
-            col: lc,
-        },
-        Ast::Cell {
-            sheet: _,
-            row: rr,
-            col: rc,
-        },
-    ) = (&lhs, &rhs)
-    {
-        return Ok(Ast::Range {
-            sheet: ls.clone(),
-            r0: (*lr).min(*rr),
-            c0: (*lc).min(*rc),
-            r1: (*lr).max(*rr),
-            c1: (*lc).max(*rc),
-        });
-    }
-    if let (
-        Ast::Name {
+            r0: lr.min(rr),
+            c0: lc.min(rc),
+            r1: lr.max(rr),
+            c1: lc.max(rc),
+        }),
+        (
+            Ast::Name {
+                sheet: ls,
+                name: ln,
+            },
+            Ast::Name { sheet: _, name: rn },
+        ) if try_parse_col_only(&ln).is_some() && try_parse_col_only(&rn).is_some() => {
+            let c0 = try_parse_col_only(&ln).unwrap();
+            let c1 = try_parse_col_only(&rn).unwrap();
+            Ok(Ast::Range {
+                sheet: ls,
+                r0: 0,
+                c0: c0.min(c1),
+                r1: EXCEL_MAX_ROWS - 1,
+                c1: c0.max(c1),
+            })
+        }
+        (
+            Ast::Cell {
+                sheet: ls,
+                row: lr,
+                col: lc,
+            },
+            Ast::Range { r1, c1, .. },
+        ) => Ok(Ast::Range {
             sheet: ls,
-            name: ln,
-        },
-        Ast::Name { sheet: _, name: rn },
-    ) = (&lhs, &rhs)
-        && let (Some(c0), Some(c1)) = (try_parse_col_only(ln), try_parse_col_only(rn))
-    {
-        return Ok(Ast::Range {
-            sheet: ls.clone(),
-            r0: 0,
-            c0: c0.min(c1),
-            r1: EXCEL_MAX_ROWS - 1,
-            c1: c0.max(c1),
-        });
+            r0: lr.min(r1),
+            c0: lc.min(c1),
+            r1: lr.max(r1),
+            c1: lc.max(c1),
+        }),
+        (lhs, rhs) if matches!(lhs, Ast::Spill { .. }) || matches!(rhs, Ast::Spill { .. }) => {
+            Ok(Ast::Binary {
+                op: BinaryOp::Range,
+                left: Box::new(lhs),
+                right: Box::new(rhs),
+            })
+        }
+        _ => Err("Invalid range ':' operands".to_owned()),
     }
-    if let (
-        Ast::Cell {
-            sheet: ls,
-            row: lr,
-            col: lc,
-        },
-        Ast::Range { r1, c1, .. },
-    ) = (&lhs, &rhs)
-    {
-        return Ok(Ast::Range {
-            sheet: ls.clone(),
-            r0: (*lr).min(*r1),
-            c0: (*lc).min(*c1),
-            r1: (*lr).max(*r1),
-            c1: (*lc).max(*c1),
-        });
-    }
-    if matches!(lhs, Ast::Spill { .. }) || matches!(rhs, Ast::Spill { .. }) {
-        return Ok(Ast::Binary {
-            op: BinaryOp::Range,
-            left: Box::new(lhs),
-            right: Box::new(rhs),
-        });
-    }
-    Err("Invalid range ':' operands".to_owned())
 }
 
 pub fn parse_formula_ast(formula: &str) -> Result<Ast, String> {

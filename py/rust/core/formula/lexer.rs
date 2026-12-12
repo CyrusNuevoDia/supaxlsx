@@ -1,13 +1,19 @@
+use std::borrow::Cow;
+
 use super::types::FormulaError;
 
 #[derive(Clone, Debug, PartialEq)]
-pub enum Token {
+pub enum Token<'a> {
     Num(f64),
     Str(String),
     Bool(bool),
     Err(FormulaError),
-    Ident(String),
-    SheetPrefix { s0: String, s1: Option<String> },
+    Ident(Cow<'a, str>),
+    BracketSpec(&'a str),
+    SheetPrefix {
+        s0: Cow<'a, str>,
+        s1: Option<Cow<'a, str>>,
+    },
     Op(OpTok),
     LParen,
     RParen,
@@ -17,6 +23,7 @@ pub enum Token {
     Semi,
     Colon,
     Hash,
+    At,
     Space,
     Eof,
 }
@@ -38,17 +45,20 @@ pub enum OpTok {
     Percent,
 }
 
-fn split_sheet_3d(raw: &str) -> (String, Option<String>) {
+fn split_sheet_3d(raw: String) -> (Cow<'static, str>, Option<Cow<'static, str>>) {
     if let Some(colon) = raw.find(':')
         && colon > 0
         && colon + 1 < raw.len()
     {
-        return (raw[..colon].to_owned(), Some(raw[colon + 1..].to_owned()));
+        return (
+            Cow::Owned(raw[..colon].to_owned()),
+            Some(Cow::Owned(raw[colon + 1..].to_owned())),
+        );
     }
-    (raw.to_owned(), None)
+    (Cow::Owned(raw), None)
 }
 
-pub fn tokenize_formula(src: &str) -> Result<Vec<Token>, String> {
+pub fn tokenize_formula(src: &str) -> Result<Vec<Token<'_>>, String> {
     if src.len() > 32_768 {
         return Err("Formula exceeds maximum length".to_owned());
     }
@@ -72,7 +82,10 @@ pub fn tokenize_formula(src: &str) -> Result<Vec<Token>, String> {
             }
             if i < len
                 && let Some(prev) = tokens.last()
-                && matches!(prev, Token::Ident(_) | Token::RParen | Token::Hash)
+                && matches!(
+                    prev,
+                    Token::Ident(_) | Token::BracketSpec(_) | Token::RParen | Token::Hash
+                )
             {
                 tokens.push(Token::Space);
             }
@@ -134,10 +147,10 @@ pub fn tokenize_formula(src: &str) -> Result<Vec<Token>, String> {
             }
             if i < len && bytes[i] == b'!' {
                 i += 1;
-                let (s0, s1) = split_sheet_3d(&name);
+                let (s0, s1) = split_sheet_3d(name);
                 tokens.push(Token::SheetPrefix { s0, s1 });
             } else {
-                tokens.push(Token::Ident(name));
+                tokens.push(Token::Ident(Cow::Owned(name)));
             }
             continue;
         }
@@ -305,6 +318,39 @@ pub fn tokenize_formula(src: &str) -> Result<Vec<Token>, String> {
                 i += 1;
                 continue;
             }
+            b'@' => {
+                tokens.push(Token::At);
+                i += 1;
+                continue;
+            }
+            b'[' => {
+                i += 1;
+                let start = i;
+                let mut depth = 1usize;
+                while i < len && depth > 0 {
+                    if bytes[i] == b'\'' && i + 1 < len {
+                        // Excel escapes special chars inside structured refs with '
+                        i += 2;
+                        continue;
+                    }
+                    if bytes[i] == b'[' {
+                        depth += 1;
+                    } else if bytes[i] == b']' {
+                        depth -= 1;
+                        if depth == 0 {
+                            break;
+                        }
+                    }
+                    i += 1;
+                }
+                if depth != 0 {
+                    return Err("Unterminated structured reference bracket".to_owned());
+                }
+                let inner = &src[start..i];
+                i += 1; // skip closing ']'
+                tokens.push(Token::BracketSpec(inner));
+                continue;
+            }
             _ => {}
         }
 
@@ -336,15 +382,15 @@ pub fn tokenize_formula(src: &str) -> Result<Vec<Token>, String> {
                     }
                 }
                 if j < len && bytes[j] == b'!' {
-                    let s0 = src[start..i].to_owned();
-                    let s1 = src[i + 1..j].to_owned();
+                    let s0 = Cow::Borrowed(&src[start..i]);
+                    let s1 = Cow::Borrowed(&src[i + 1..j]);
                     i = j + 1;
                     tokens.push(Token::SheetPrefix { s0, s1: Some(s1) });
                     continue;
                 }
             }
             if i < len && bytes[i] == b'!' {
-                let s0 = src[start..i].to_owned();
+                let s0 = Cow::Borrowed(&src[start..i]);
                 i += 1;
                 tokens.push(Token::SheetPrefix { s0, s1: None });
                 continue;
@@ -360,7 +406,7 @@ pub fn tokenize_formula(src: &str) -> Result<Vec<Token>, String> {
             } else if word.eq_ignore_ascii_case("FALSE") && !followed_by_paren {
                 tokens.push(Token::Bool(false));
             } else {
-                tokens.push(Token::Ident(word.to_owned()));
+                tokens.push(Token::Ident(Cow::Borrowed(word)));
             }
             continue;
         }
