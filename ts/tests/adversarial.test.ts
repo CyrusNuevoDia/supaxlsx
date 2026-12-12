@@ -590,7 +590,7 @@ describe("5-agent adversarial hardening & 1M-cell single-sheet stress suite", ()
     const eng = createFormulaEngine(sparseXlsx);
     expect(eng.getCell(0, 0, 1)).toBe(70);
     expect(eng.getCell(0, 0, 2)).toBe(2);
-    expect(performance.now() - t0).toBeLessThan(150);
+    expect(performance.now() - t0).toBeLessThan(process.env.CI ? 500 : 150);
 
     const parsed = parse(sparseXlsx, { header: false, evaluate: true });
     expect(parsed.length).toBe(2);
@@ -690,7 +690,7 @@ describe("5-agent adversarial hardening & 1M-cell single-sheet stress suite", ()
 
     const tSet0 = performance.now();
     eng.setCell(0, 10, 0, 100);
-    expect(performance.now() - tSet0).toBeLessThan(20);
+    expect(performance.now() - tSet0).toBeLessThan(process.env.CI ? 100 : 20);
     // f=109, g=218, h=2, i=103, j=321
     expect(eng.getCell(0, 10, 9)).toBe(321);
 

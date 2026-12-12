@@ -4,13 +4,38 @@ import path from "node:path";
 import { Readable, Writable } from "node:stream";
 import ExcelJS from "exceljs";
 import XLSX from "xlsx";
-import { bytes, parse as parseSync, stream } from "../../dist/sync.mjs";
-import {
-  parse as parseAsync,
-  stream as asyncStream,
+import type {
+  parse as ParseAsyncFn,
+  stream as AsyncStreamMod,
+  terminatePool as TerminatePoolFn,
+  workbook as WorkbookAsyncMod,
+} from "../../src/index";
+import type {
+  bytes as BytesFn,
+  parse as ParseSyncFn,
+  stream as SyncStreamMod,
+} from "../../src/sync";
+
+const {
+  bytes,
+  parse: parseSync,
+  stream,
+} = (await import(new URL("../../dist/sync.mjs", import.meta.url).href)) as {
+  bytes: typeof BytesFn;
+  parse: typeof ParseSyncFn;
+  stream: typeof SyncStreamMod;
+};
+const {
+  parse: parseAsync,
+  stream: asyncStream,
   terminatePool,
-  workbook as workbookAsync,
-} from "../../dist/index.mjs";
+  workbook: workbookAsync,
+} = (await import(new URL("../../dist/index.mjs", import.meta.url).href)) as {
+  parse: typeof ParseAsyncFn;
+  stream: typeof AsyncStreamMod;
+  terminatePool: typeof TerminatePoolFn;
+  workbook: typeof WorkbookAsyncMod;
+};
 
 const RSS_BUDGETS_MB = new Map<string, number>([
   ["parse:wide-120cols.xlsx", 95],

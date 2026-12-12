@@ -1,8 +1,12 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { HyperFormula } from "hyperformula";
-import { createFormulaEngine } from "../../dist/formula.mjs";
-import type { EncodeCell, EncodeSheetInput } from "../../dist/sync.mjs";
+import type { createFormulaEngine as CreateFormulaEngineFn } from "../../src/formula/index";
+import type { EncodeCell, EncodeSheetInput } from "../../src/types";
+
+const { createFormulaEngine } = (await import(
+  new URL("../../dist/formula.mjs", import.meta.url).href
+)) as { createFormulaEngine: typeof CreateFormulaEngineFn };
 
 interface Workload50k {
   supaSheets: Array<EncodeSheetInput>;

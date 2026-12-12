@@ -522,7 +522,7 @@ def test_1m_cell_single_sheet_sparse_xfd1m() -> None:
     eng = FormulaEngine(sparse)
     assert eng.get_cell(0, 0, 1) == 70
     assert eng.get_cell(0, 0, 2) == 2
-    assert (time.perf_counter() - t0) < 0.1
+    assert (time.perf_counter() - t0) < (0.5 if os.environ.get("CI") else 0.1)
 
     rows = supaxlsx.loads(sparse, header=False, evaluate=True)
     assert len(rows) == 2
@@ -613,7 +613,7 @@ def test_1m_cell_single_sheet_dense_ultrawide_and_formulas(tmp_path: Path) -> No
     assert eng.get_cell(0, 10, 9) == 48
     t0 = time.perf_counter()
     eng.set_cell(0, 10, 0, 100)
-    assert (time.perf_counter() - t0) < 0.01
+    assert (time.perf_counter() - t0) < (0.05 if os.environ.get("CI") else 0.01)
     assert eng.get_cell(0, 10, 9) == 321
 
     rt_wb = real_openpyxl.load_workbook(

@@ -3,13 +3,28 @@ import path from "node:path";
 import ExcelJS from "exceljs";
 import { bench, group, run } from "mitata";
 import XLSX from "xlsx";
-import { bytes, parse as parseSync } from "../../dist/sync.mjs";
-import {
-  parse as parseAsync,
-  stream as asyncStream,
+import type {
+  parse as ParseAsyncFn,
+  stream as AsyncStreamMod,
+  terminatePool as TerminatePoolFn,
+  workbook as WorkbookAsyncMod,
+} from "../../src/index";
+import type { bytes as BytesFn, parse as ParseSyncFn } from "../../src/sync";
+
+const { bytes, parse: parseSync } = (await import(
+  new URL("../../dist/sync.mjs", import.meta.url).href
+)) as { bytes: typeof BytesFn; parse: typeof ParseSyncFn };
+const {
+  parse: parseAsync,
+  stream: asyncStream,
   terminatePool,
-  workbook as workbookAsync,
-} from "../../dist/index.mjs";
+  workbook: workbookAsync,
+} = (await import(new URL("../../dist/index.mjs", import.meta.url).href)) as {
+  parse: typeof ParseAsyncFn;
+  stream: typeof AsyncStreamMod;
+  terminatePool: typeof TerminatePoolFn;
+  workbook: typeof WorkbookAsyncMod;
+};
 
 const HERE = import.meta.dirname;
 const REPO_ROOT = path.resolve(HERE, "..", "..", "..");
