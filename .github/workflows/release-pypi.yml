@@ -1,0 +1,207 @@
+name: release-pypi
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "py/**"
+      - "release-please-pypi.json"
+      - ".release-please-pypi-manifest.json"
+      - ".github/workflows/release-pypi.yml"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Optional existing git tag to build and publish (e.g. py-v0.0.1)"
+        required: false
+        type: string
+
+concurrency: ${{ github.workflow }}-${{ github.ref }}
+
+jobs:
+  release-please:
+    name: release-please[pypi]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      release_created: ${{ steps.release.outputs['py--release_created'] }}
+      tag_name: ${{ steps.release.outputs['py--tag_name'] }}
+    steps:
+      - name: release-please
+        id: release
+        uses: googleapis/release-please-action@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          config-file: release-please-pypi.json
+          manifest-file: .release-please-pypi-manifest.json
+
+  build-py-wheels:
+    name: build[py] (${{ matrix.label }})
+    needs: release-please
+    if: ${{ needs.release-please.outputs.release_created == 'true' || inputs.tag != '' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: linux-x86_64-manylinux
+            os: ubuntu-latest
+            target: x86_64
+            manylinux: auto
+            args: --release --out dist -i /opt/python/cp310-cp310/bin/python /opt/python/cp311-cp311/bin/python /opt/python/cp312-cp312/bin/python /opt/python/cp313-cp313/bin/python /opt/python/cp314-cp314/bin/python /opt/python/cp314-cp314t/bin/python /opt/python/cp315-cp315/bin/python /opt/python/cp315-cp315t/bin/python
+          - label: linux-aarch64-manylinux
+            os: ubuntu-24.04-arm
+            target: aarch64
+            manylinux: auto
+            args: --release --out dist -i /opt/python/cp310-cp310/bin/python /opt/python/cp311-cp311/bin/python /opt/python/cp312-cp312/bin/python /opt/python/cp313-cp313/bin/python /opt/python/cp314-cp314/bin/python /opt/python/cp314-cp314t/bin/python /opt/python/cp315-cp315/bin/python /opt/python/cp315-cp315t/bin/python
+          - label: linux-x86_64-musllinux
+            os: ubuntu-latest
+            target: x86_64
+            manylinux: musllinux_1_2
+            args: --release --out dist -i python3.10 python3.11 python3.12 python3.13 python3.14 python3.14t python3.15 python3.15t
+          - label: linux-aarch64-musllinux
+            os: ubuntu-24.04-arm
+            target: aarch64
+            manylinux: musllinux_1_2
+            args: --release --out dist -i python3.10 python3.11 python3.12 python3.13 python3.14 python3.14t python3.15 python3.15t
+          - label: macos-aarch64
+            os: macos-15
+            target: aarch64
+            args: --release --out dist --find-interpreter
+          - label: macos-x86_64
+            os: macos-15-intel
+            target: x86_64
+            args: --release --out dist --find-interpreter
+          - label: windows-x64
+            os: windows-latest
+            target: x64
+            args: --release --out dist --find-interpreter
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || needs.release-please.outputs.tag_name }}
+
+      - name: install[py]
+        if: ${{ !startsWith(matrix.os, 'ubuntu') }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: |
+            3.10
+            3.11
+            3.12
+            3.13
+            3.14
+            3.14t
+            3.15
+            3.15t
+
+      - name: build[py]
+        uses: PyO3/maturin-action@v1
+        with:
+          working-directory: py
+          target: ${{ matrix.target }}
+          args: ${{ matrix.args }}
+          manylinux: ${{ matrix.manylinux || 'off' }}
+
+      - name: upload[py]
+        uses: actions/upload-artifact@v4
+        with:
+          name: wheels-${{ matrix.label }}
+          path: py/dist
+
+  build-py-sdist:
+    name: build[sdist]
+    needs: release-please
+    if: ${{ needs.release-please.outputs.release_created == 'true' || inputs.tag != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || needs.release-please.outputs.tag_name }}
+
+      - name: build[sdist]
+        uses: PyO3/maturin-action@v1
+        with:
+          working-directory: py
+          command: sdist
+          args: --out dist
+
+      - name: upload[py]
+        uses: actions/upload-artifact@v4
+        with:
+          name: wheels-sdist
+          path: py/dist
+
+  build-py-pyodide:
+    name: build[pyodide]
+    needs: release-please
+    if: ${{ needs.release-please.outputs.release_created == 'true' || inputs.tag != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || needs.release-please.outputs.tag_name }}
+
+      - parallel:
+          - name: install[rs]
+            uses: dtolnay/rust-toolchain@stable
+            with:
+              toolchain: stable
+              targets: wasm32-unknown-emscripten
+
+          - name: install[uv]
+            uses: astral-sh/setup-uv@v4
+            with:
+              version: "latest"
+
+      - name: install[py]
+        run: uv python install 3.14
+        working-directory: py
+
+      - name: install[emsdk]
+        run: |
+          uvx --python 3.14 --from pyodide-build pyodide xbuildenv install
+          uvx --python 3.14 --from pyodide-build pyodide xbuildenv install-emscripten
+        working-directory: py
+
+      - name: build[pyodide]
+        working-directory: py
+        run: |
+          EMSDK_DIR=$(uvx --python 3.14 --from pyodide-build pyodide config get emsdk_dir)
+          source "$EMSDK_DIR/emsdk_env.sh"
+          BASE_RUSTFLAGS=$(uvx --python 3.14 --from pyodide-build pyodide config get rustflags)
+          export RUSTFLAGS="$BASE_RUSTFLAGS -C target-feature=+simd128"
+          uvx --python 3.14 --from pyodide-build pyodide build --outdir dist-pyodide
+
+      - name: upload[pyodide]
+        uses: actions/upload-artifact@v4
+        with:
+          name: pyodide-wheel
+          path: py/dist-pyodide/*.whl
+
+  publish-pypi:
+    name: publish[pypi]
+    needs: [build-py-wheels, build-py-sdist]
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/supaxlsx
+    permissions:
+      id-token: write
+    steps:
+      - name: download[py]
+        uses: actions/download-artifact@v4
+        with:
+          pattern: wheels-*
+          merge-multiple: true
+          path: dist
+
+      - name: publish[pypi]
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist
