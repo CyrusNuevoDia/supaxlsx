@@ -1,6 +1,6 @@
 [package]
 name = "supaxlsx"
-version = "0.0.1"
+version = "0.1.0"
 edition = "2024"
 license = "MIT"
 description = "Native SIMD-accelerated ECMA-376 XLSX engine for Python"
