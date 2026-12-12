@@ -1,0 +1,117 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+default:
+  @just --list
+
+run *args:
+  bun run {{args}}
+
+build:
+  bun run build
+
+fmt:
+  @true
+
+lint:
+  bunx oxlint .
+  bunx tsc --noEmit
+
+test:
+  bun test
+
+check:
+  bunx oxlint .
+  bunx tsc --noEmit
+  bun run build
+  bun test
+
+benchmark *args="":
+  #!/usr/bin/env bash
+  set -euo pipefail
+  bun run ../datasets/prepare.ts
+  bun run build >/dev/null
+
+  RUNTIME="all"
+  LIB_FILTER="supaxlsx"
+  FLT=""
+  FRESH_FLAG=""
+  set -f
+  ARGS=({{args}})
+  set +f
+  i=0
+  if [[ ${#ARGS[@]} -gt 0 ]]; then
+    case "${ARGS[0]}" in
+      bun|node|chrome|all)
+        RUNTIME="${ARGS[0]}"
+        i=1
+        ;;
+    esac
+  fi
+  while [[ $i -lt ${#ARGS[@]} ]]; do
+    a="${ARGS[$i]}"
+    if [[ "$a" == "--lib" && $((i + 1)) -lt ${#ARGS[@]} ]]; then
+      i=$((i + 1))
+      LIB_FILTER="${ARGS[$i]}"
+    elif [[ "$a" == --lib=* ]]; then
+      LIB_FILTER="${a#--lib=}"
+    elif [[ "$a" == "--fresh" || "$a" == "--no-cache" ]]; then
+      FRESH_FLAG="--fresh"
+    elif [[ "$a" != -* && -z "$FLT" ]]; then
+      FLT="$a"
+    fi
+    i=$((i + 1))
+  done
+
+  DATA_DIR="/tmp/supaxlsx-bench"
+  EXPORT_FULL=0
+  if [[ -z "$FLT" && ( "$LIB_FILTER" == "*" || "${LIB_FILTER,,}" == "all" ) ]]; then
+    EXPORT_FULL=1
+    mkdir -p "$DATA_DIR"
+  fi
+
+  run_runtime() {
+    local rt="$1"
+    local bench_args=(--lib "$LIB_FILTER")
+    [[ -n "$FRESH_FLAG" ]] && bench_args+=("$FRESH_FLAG")
+    [[ -n "$FLT" ]] && bench_args+=("$FLT")
+    if [[ "$EXPORT_FULL" == "1" ]]; then
+      bench_args+=(--json "$DATA_DIR/mitata-${rt}.json")
+    fi
+    if [[ "$rt" == "bun" ]]; then
+      bun run scripts/benchmark/speed.ts "${bench_args[@]}"
+      bun run scripts/benchmark/ram.ts "$rt" "$LIB_FILTER" "${DATA_DIR}/ram-${rt}.jsonl" "$FLT"
+    else
+      node scripts/benchmark/speed.ts "${bench_args[@]}"
+      node --expose-gc scripts/benchmark/ram.ts "$rt" "$LIB_FILTER" "${DATA_DIR}/ram-${rt}.jsonl" "$FLT"
+    fi
+    if [[ "$EXPORT_FULL" == "1" ]]; then
+      bun run scripts/benchmark/export-csv.ts "$rt" --data-dir "$DATA_DIR"
+      bun run scripts/benchmark/charts.ts "$rt"
+    fi
+  }
+
+  run_chrome() {
+    local bench_args=(--lib "$LIB_FILTER")
+    [[ -n "$FLT" ]] && bench_args+=("$FLT")
+    bun run scripts/benchmark/browser.ts "${bench_args[@]}"
+    if [[ "$EXPORT_FULL" == "1" ]]; then
+      bun run scripts/benchmark/charts.ts chrome
+    fi
+  }
+
+  case "$RUNTIME" in
+    bun) run_runtime bun ;;
+    node) run_runtime node ;;
+    chrome) run_chrome ;;
+    all)
+      run_runtime bun
+      echo ""
+      run_runtime node
+      echo ""
+      run_chrome
+      ;;
+    *)
+      echo "Usage: just ts benchmark <bun|node|chrome|all> [filter] [--lib a,b,c|*] [--fresh]" >&2
+      exit 1
+      ;;
+  esac

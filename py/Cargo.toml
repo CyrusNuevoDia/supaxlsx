@@ -1,0 +1,25 @@
+[package]
+name = "supaxlsx"
+version = "0.0.1"
+edition = "2024"
+license = "MIT"
+description = "Native SIMD-accelerated ECMA-376 XLSX engine for Python"
+
+[lib]
+name = "_core"
+path = "rust/lib.rs"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+crc32fast = "1.4.2"
+fast-float2 = "0.2.3"
+flate2 = { version = "1.1.1", default-features = false, features = ["zlib-rs"] }
+itoa = "1.0.19"
+memchr = "2.8.3"
+pyo3 = "0.30.1"
+ryu = "1.0.20"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+opt-level = 3

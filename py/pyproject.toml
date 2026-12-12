@@ -1,0 +1,96 @@
+[build-system]
+requires = ["maturin>=1.7,<2.0"]
+build-backend = "maturin"
+
+[project]
+name = "supaxlsx"
+version = "0.0.1"
+description = "Fast, zero-dependency, constant-memory ECMA-376 XLSX parser and encoder for Python"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Cyrus Nouroozi" }]
+keywords = ["xlsx", "excel", "ooxml", "zip64", "parser", "encoder", "rust"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Programming Language :: Rust",
+]
+dependencies = []
+
+[project.scripts]
+supaxlsx = "supaxlsx.cli:main"
+
+[project.optional-dependencies]
+compat = ["frozendict>=2.4; python_version < '3.15'"]
+
+[project.urls]
+Homepage = "https://github.com/CyrusNuevoDia/supaxlsx"
+Repository = "https://github.com/CyrusNuevoDia/supaxlsx"
+Issues = "https://github.com/CyrusNuevoDia/supaxlsx/issues"
+
+[dependency-groups]
+dev = [
+    "fastexcel>=0.14",
+    "maturin>=1.7,<2.0",
+    "openpyxl>=3.1",
+    "pyright>=1.1.390",
+    "pytest>=8.0",
+    "pytest-asyncio>=0.24",
+    "pytest-xdist",
+    "python-calamine>=0.3",
+    "ruff>=0.12",
+    "ty",
+    "xlsxwriter>=3.2",
+]
+bench = [
+    "polars>=1.20",
+    "pyperf>=2.8",
+]
+
+[tool.maturin]
+python-source = "src"
+module-name = "supaxlsx._core"
+features = ["pyo3/extension-module"]
+include = [
+    { path = "rust/**/*", format = "sdist" },
+    { path = "Cargo.lock", format = "sdist" },
+]
+
+[tool.uv]
+cache-keys = [
+    { file = "pyproject.toml" },
+    { file = "Cargo.toml" },
+    { file = "Cargo.lock" },
+    { file = "rust/**/*.rs" },
+]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 88
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+ignore = []
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.pyright]
+pythonVersion = "3.10"
+typeCheckingMode = "standard"
+include = ["src", "tests"]

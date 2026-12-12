@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 830" width="960" height="830" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<rect x="0.5" y="0.5" width="959" height="829" rx="10" fill="#FFFFFF" stroke="#E2E8F0" />
+<text x="20" y="26" font-size="16" font-weight="700" fill="#0F172A">XLSX parse speed vs. memory — Node v26.14.0</text>
+<text x="20" y="43" font-size="11" fill="#64748B">mitata throughput (MB/s) vs. isolated-process Peak RSS Δ (MB) · Apple M3 Max</text>
+<text x="940" y="43" text-anchor="end" font-size="10.5" fill="#64748B">↗ Top-right = faster &amp; leaner</text>
+<line x1="20" y1="52" x2="940" y2="52" stroke="#E2E8F0" stroke-width="1" />
+<text x="68" y="78" font-size="13" font-weight="650" fill="#0F172A">small-mixed.xlsx</text>
+<text x="68" y="92" font-size="10.5" fill="#64748B">117 KB · 1,000 × 12 · mixed + formulas · parse</text>
+<text x="68.0" y="278" text-anchor="middle" font-size="10" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#64748B">0</text>
+<line x1="208.8" y1="100" x2="208.8" y2="264" stroke="#E2E8F0" stroke-width="0.75" stroke-dasharray="2,3" />
+<text x="208.8" y="278" text-anchor="middle" font-size="10" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#64748B">10</text>
+<line x1="349.6" y1="100" x2="349.6" y2="264" stroke="#E2E8F0" stroke-width="0.75" stroke-dasharray="2,3" />
+<text x="349.6" y="278" text-anchor="middle" font-size="10" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#64748B">20</text>
+<line x1="68" y1="100.0" x2="452" y2="100.0" stroke="#E2E8F0" stroke-width="0.75" stroke-dasharray="2,3" />
+<text x="61" y="103.5" text-anchor="end" font-size="10" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#64748B">0</text>
+<line x1="68" y1="163.5" x2="452" y2="163.5" stroke="#E2E8F0" stroke-width="0.75" stroke-dasharray="2,3" />
+<text x="61" y="167.0" text-anchor="end" font-size="10" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#64748B">5</text>
+<line x1="68" y1="227.0" x2="452" y2="227.0" stroke="#E2E8F0" stroke-width="0.75" stroke-dasharray="2,3" />
+<text x="61" y="230.5" text-anchor="end" font-size="10" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#64748B">10</text>
+<line x1="68" y1="100" x2="68" y2="264" stroke="#CBD5E1" stroke-width="1" />
+<line x1="68" y1="264" x2="452" y2="264" stroke="#CBD5E1" stroke-width="1" />
+<text x="260.0" y="295" text-anchor="middle" font-size="10" fill="#64748B">Speed (MB/s · faster →)</text>
+<text x="33" y="182.0" text-anchor="middle" transform="rotate(-90 33 182.0)" font-size="10" fill="#64748B">Peak RSS Δ (MB) · leaner →</text>
+<circle cx="129.5" cy="246.4" r="3.8" fill="#9CA3AF" stroke="#FFFFFF" stroke-width="1" />
+<circle cx="144.7" cy="219.3" r="3.8" fill="#9CA3AF" stroke="#FFFFFF" stroke-width="1" />
+<circle cx="417.1" cy="180.9" r="9.5" fill="#2563EB" opacity="0.14" />
+<polygon points="417.1,175.1 422.9,180.9 417.1,186.7 411.3,180.9" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.2" />
+<text x="417.1" y="166.9" text-anchor="middle" font-size="10.5" font-weight="650" fill="#1D4ED8">supaxlsx</text>
+<text x="141.5" y="249.9" text-anchor="start" font-size="9.8" font-weight="450" fill="#6B7280">xlsx</text>
+<text x="156.7" y="222.8" text-anchor="start" font-size="9.8" font-weight="450" fill="#6B7280">exceljs</text>
+<text x="540" y="78" font-size="13" font-weight="650" fill="#0F172A">messy-i18n-styles.xlsx</text>
+<text x="540" y="92" font-size="10.5" fill="#64748B">2.6 MB · 20,000 × 15 · i18n + styles · parse</text>
+<text x="540.0" y="278" text-anchor="middle" font-size="10" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#64748B">0</text>
+<line x1="732.0" y1="100" x2="732.0" y2="264" stroke="#E2E8F0" stroke-width="0.75" stroke-dasharray="2,3" />
+<text x="732.0" y="278" text-anchor="middle" font-size="10" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#64748B">50</text>
+<line x1="924.0" y1="100" x2="924.0" y2="264" stroke="#E2E8F0" stroke-width="0.75" stroke-dasharray="2,3" />
+<text x="924.0" y="278" text-anchor="middle" font-size="10" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#64748B">100</text>
+<line x1="540" y1="100.0" x2="924" y2="100.0" stroke="#E2E8F0" stroke-width="0.75" stroke-dasharray="2,3" />
+<text x="533" y="103.5" text-anchor="end" font-size="10" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#64748B">0</text>
+<line x1="540" y1="170.1" x2="924" y2="170.1" stroke="#E2E8F0" stroke-width="0.75" stroke-dasharray="2,3" />
+<text x="533" y="173.6" text-anchor="end" font-size="10" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#64748B">100</text>
+<line x1="540" y1="240.2" x2="924" y2="240.2" stroke="#E2E8F0" stroke-width="0.75" stroke-dasharray="2,3" />
+<text x="533" y="243.7" text-anchor="end" font-size="10" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#64748B">200</text>
+<line x1="540" y1="100" x2="540" y2="264" stroke="#CBD5E1" stroke-width="1" />
+<line x1="540" y1="264" x2="924" y2="264" stroke="#CBD5E1" stroke-width="1" />
+<text x="732.0" y="295" text-anchor="middle" font-size="10" fill="#64748B">Speed (MB/s · faster →)</text>
+<text x="505" y="182.0" text-anchor="middle" transform="rotate(-90 505 182.0)" font-size="10" fill="#64748B">Peak RSS Δ (MB) · leaner →</text>
+<line x1="885.0" y1="108.9" x2="870.0" y2="121.4" stroke="#93C5FD" stroke-width="0.9" />
+<circle cx="554.9" cy="213.9" r="3.8" fill="#9CA3AF" stroke="#FFFFFF" stroke-width="1" />
+<circle cx="561.4" cy="246.4" r="3.8" fill="#9CA3AF" stroke="#FFFFFF" stroke-width="1" />
+<circle cx="885.0" cy="108.9" r="9.5" fill="#2563EB" opacity="0.14" />
+<polygon points="885.0,103.1 890.8,108.9 885.0,114.7 879.2,108.9" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.2" />
+<text x="867.0" y="124.9" text-anchor="end" font-size="10.5" font-weight="650" fill="#1D4ED8">supaxlsx</text>
+<text x="566.9" y="217.4" text-anchor="start" font-size="9.8" font-weight="450" fill="#6B7280">xlsx</text>
+<text x="573.4" y="249.9" text-anchor="start" font-size="9.8" font-weight="450" fill="#6B7280">exceljs</text>
+<text x="68" y="338" font-size="13" font-weight="650" fill="#0F172A">wide-120cols.xlsx</text>
+<text x="68" y="352" font-size="10.5" fill="#64748B">9.7 MB · 10,000 × 120 · wide · parse</text>
+<text x="68.0" y="538" text-anchor="middle" font-size="10" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#64748B">0</text>
+<line x1="256.6" y1="360" x2="256.6" y2="524" stroke="#E2E8F0" stroke-width="0.75" stroke-dasharray="2,3" />
+<text x="256.6" y="538" text-anchor="middle" font-size="10" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#64748B">50</text>
+<line x1="445.2" y1="360" x2="445.2" y2="524" stroke="#E2E8F0" stroke-width="0.75" stroke-dasharray="2,3" />
+<text x="445.2" y="538" text-anchor="middle" font-size="10" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#64748B">100</text>
+<line x1="68" y1="360.0" x2="452" y2="360.0" stroke="#E2E8F0" stroke-width="0.75" stroke-dasharray="2,3" />
+<text x="61" y="363.5" text-anchor="end" font-size="10" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#64748B">0</text>
+<line x1="68" y1="421.8" x2="452" y2="421.8" stroke="#E2E8F0" stroke-width="0.75" stroke-dasharray="2,3" />
+<text x="61" y="425.3" text-anchor="end" font-size="10" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#64748B">200</text>
+<line x1="68" y1="483.6" x2="452" y2="483.6" stroke="#E2E8F0" stroke-width="0.75" stroke-dasharray="2,3" />
+<text x="61" y="487.1" text-anchor="end" font-size="10" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#64748B">400</text>
+<line x1="68" y1="360" x2="68" y2="524" stroke="#CBD5E1" stroke-width="1" />
+<line x1="68" y1="524" x2="452" y2="524" stroke="#CBD5E1" stroke-width="1" />
+<text x="260.0" y="555" text-anchor="middle" font-size="10" fill="#64748B">Speed (MB/s · faster →)</text>
+<text x="33" y="442.0" text-anchor="middle" transform="rotate(-90 33 442.0)" font-size="10" fill="#64748B">Peak RSS Δ (MB) · leaner →</text>
+<line x1="417.1" y1="381.3" x2="402.1" y2="393.8" stroke="#93C5FD" stroke-width="0.9" />
+<circle cx="79.4" cy="506.4" r="3.8" fill="#9CA3AF" stroke="#FFFFFF" stroke-width="1" />
+<circle cx="417.1" cy="381.3" r="9.5" fill="#2563EB" opacity="0.14" />
+<polygon points="417.1,375.5 422.9,381.3 417.1,387.1 411.3,381.3" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.2" />
+<text x="399.1" y="397.3" text-anchor="end" font-size="10.5" font-weight="650" fill="#1D4ED8">supaxlsx</text>
+<text x="91.4" y="509.9" text-anchor="start" font-size="9.8" font-weight="450" fill="#6B7280">xlsx</text>
+<text x="540" y="338" font-size="13" font-weight="650" fill="#0F172A">numeric-dense-100k.xlsx</text>
+<text x="540" y="352" font-size="10.5" fill="#64748B">11 MB · 100,000 × 10 · numeric · parse</text>
+<text x="540.0" y="538" text-anchor="middle" font-size="10" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#64748B">0</text>
+<line x1="644.9" y1="360" x2="644.9" y2="524" stroke="#E2E8F0" stroke-width="0.75" stroke-dasharray="2,3" />
+<text x="644.9" y="538" text-anchor="middle" font-size="10" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#64748B">25</text>
+<line x1="749.8" y1="360" x2="749.8" y2="524" stroke="#E2E8F0" stroke-width="0.75" stroke-dasharray="2,3" />
+<text x="749.8" y="538" text-anchor="middle" font-size="10" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#64748B">50</text>
+<line x1="854.6" y1="360" x2="854.6" y2="524" stroke="#E2E8F0" stroke-width="0.75" stroke-dasharray="2,3" />
+<text x="854.6" y="538" text-anchor="middle" font-size="10" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#64748B">75</text>
+<line x1="540" y1="360.0" x2="924" y2="360.0" stroke="#E2E8F0" stroke-width="0.75" stroke-dasharray="2,3" />
+<text x="533" y="363.5" text-anchor="end" font-size="10" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#64748B">0</text>
+<line x1="540" y1="428.7" x2="924" y2="428.7" stroke="#E2E8F0" stroke-width="0.75" stroke-dasharray="2,3" />
+<text x="533" y="432.2" text-anchor="end" font-size="10" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#64748B">200</text>
+<line x1="540" y1="497.4" x2="924" y2="497.4" stroke="#E2E8F0" stroke-width="0.75" stroke-dasharray="2,3" />
+<text x="533" y="500.9" text-anchor="end" font-size="10" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#64748B">400</text>
+<line x1="540" y1="360" x2="540" y2="524" stroke="#CBD5E1" stroke-width="1" />
+<line x1="540" y1="524" x2="924" y2="524" stroke="#CBD5E1" stroke-width="1" />
+<text x="732.0" y="555" text-anchor="middle" font-size="10" fill="#64748B">Speed (MB/s · faster →)</text>
+<text x="505" y="442.0" text-anchor="middle" transform="rotate(-90 505 442.0)" font-size="10" fill="#64748B">Peak RSS Δ (MB) · leaner →</text>
+<line x1="889.1" y1="381.6" x2="874.1" y2="394.1" stroke="#93C5FD" stroke-width="0.9" />
+<circle cx="553.6" cy="506.4" r="3.8" fill="#9CA3AF" stroke="#FFFFFF" stroke-width="1" />
+<circle cx="889.1" cy="381.6" r="9.5" fill="#2563EB" opacity="0.14" />
+<polygon points="889.1,375.8 894.9,381.6 889.1,387.4 883.3,381.6" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.2" />
+<text x="871.1" y="397.6" text-anchor="end" font-size="10.5" font-weight="650" fill="#1D4ED8">supaxlsx</text>
+<text x="565.6" y="509.9" text-anchor="start" font-size="9.8" font-weight="450" fill="#6B7280">xlsx</text>
+<text x="68" y="598" font-size="13" font-weight="650" fill="#0F172A">multisheet-10x50k.xlsx</text>
+<text x="68" y="612" font-size="10.5" fill="#64748B">35 MB · 10 sheets × 50k rows · workbook.parse</text>
+<text x="68.0" y="798" text-anchor="middle" font-size="10" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#64748B">0</text>
+<line x1="209.4" y1="620" x2="209.4" y2="784" stroke="#E2E8F0" stroke-width="0.75" stroke-dasharray="2,3" />
+<text x="209.4" y="798" text-anchor="middle" font-size="10" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#64748B">50</text>
+<line x1="350.8" y1="620" x2="350.8" y2="784" stroke="#E2E8F0" stroke-width="0.75" stroke-dasharray="2,3" />
+<text x="350.8" y="798" text-anchor="middle" font-size="10" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#64748B">100</text>
+<line x1="68" y1="620.0" x2="452" y2="620.0" stroke="#E2E8F0" stroke-width="0.75" stroke-dasharray="2,3" />
+<text x="61" y="623.5" text-anchor="end" font-size="10" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#64748B">0</text>
+<line x1="68" y1="683.5" x2="452" y2="683.5" stroke="#E2E8F0" stroke-width="0.75" stroke-dasharray="2,3" />
+<text x="61" y="687.0" text-anchor="end" font-size="10" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#64748B">500</text>
+<line x1="68" y1="746.9" x2="452" y2="746.9" stroke="#E2E8F0" stroke-width="0.75" stroke-dasharray="2,3" />
+<text x="61" y="750.4" text-anchor="end" font-size="10" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#64748B">1000</text>
+<line x1="68" y1="620" x2="68" y2="784" stroke="#CBD5E1" stroke-width="1" />
+<line x1="68" y1="784" x2="452" y2="784" stroke="#CBD5E1" stroke-width="1" />
+<text x="260.0" y="815" text-anchor="middle" font-size="10" fill="#64748B">Speed (MB/s · faster →)</text>
+<text x="33" y="702.0" text-anchor="middle" transform="rotate(-90 33 702.0)" font-size="10" fill="#64748B">Peak RSS Δ (MB) · leaner →</text>
+<circle cx="76.7" cy="766.4" r="3.8" fill="#9CA3AF" stroke="#FFFFFF" stroke-width="1" />
+<circle cx="417.1" cy="666.6" r="9.5" fill="#2563EB" opacity="0.14" />
+<polygon points="417.1,660.8 422.9,666.6 417.1,672.4 411.3,666.6" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.2" />
+<text x="417.1" y="652.6" text-anchor="middle" font-size="10.5" font-weight="650" fill="#1D4ED8">supaxlsx</text>
+<text x="88.7" y="769.9" text-anchor="start" font-size="9.8" font-weight="450" fill="#6B7280">xlsx</text>
+<text x="540" y="598" font-size="13" font-weight="650" fill="#0F172A">massive-1m.xlsx</text>
+<text x="540" y="612" font-size="10.5" fill="#64748B">113 MB · 1,000,000 × 12 · streaming · stream.parse</text>
+<text x="540.0" y="798" text-anchor="middle" font-size="10" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#64748B">0</text>
+<line x1="653.7" y1="620" x2="653.7" y2="784" stroke="#E2E8F0" stroke-width="0.75" stroke-dasharray="2,3" />
+<text x="653.7" y="798" text-anchor="middle" font-size="10" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#64748B">25</text>
+<line x1="767.4" y1="620" x2="767.4" y2="784" stroke="#E2E8F0" stroke-width="0.75" stroke-dasharray="2,3" />
+<text x="767.4" y="798" text-anchor="middle" font-size="10" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#64748B">50</text>
+<line x1="881.1" y1="620" x2="881.1" y2="784" stroke="#E2E8F0" stroke-width="0.75" stroke-dasharray="2,3" />
+<text x="881.1" y="798" text-anchor="middle" font-size="10" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#64748B">75</text>
+<line x1="540" y1="620.0" x2="924" y2="620.0" stroke="#E2E8F0" stroke-width="0.75" stroke-dasharray="2,3" />
+<text x="533" y="623.5" text-anchor="end" font-size="10" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#64748B">0</text>
+<line x1="540" y1="665.2" x2="924" y2="665.2" stroke="#E2E8F0" stroke-width="0.75" stroke-dasharray="2,3" />
+<text x="533" y="668.7" text-anchor="end" font-size="10" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#64748B">10</text>
+<line x1="540" y1="710.3" x2="924" y2="710.3" stroke="#E2E8F0" stroke-width="0.75" stroke-dasharray="2,3" />
+<text x="533" y="713.8" text-anchor="end" font-size="10" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#64748B">20</text>
+<line x1="540" y1="755.5" x2="924" y2="755.5" stroke="#E2E8F0" stroke-width="0.75" stroke-dasharray="2,3" />
+<text x="533" y="759.0" text-anchor="end" font-size="10" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#64748B">30</text>
+<line x1="540" y1="620" x2="540" y2="784" stroke="#CBD5E1" stroke-width="1" />
+<line x1="540" y1="784" x2="924" y2="784" stroke="#CBD5E1" stroke-width="1" />
+<text x="732.0" y="815" text-anchor="middle" font-size="10" fill="#64748B">Speed (MB/s · faster →)</text>
+<text x="505" y="702.0" text-anchor="middle" transform="rotate(-90 505 702.0)" font-size="10" fill="#64748B">Peak RSS Δ (MB) · leaner →</text>
+<circle cx="889.1" cy="766.4" r="9.5" fill="#2563EB" opacity="0.14" />
+<polygon points="889.1,760.6 894.9,766.4 889.1,772.2 883.3,766.4" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.2" />
+<text x="889.1" y="752.4" text-anchor="middle" font-size="10.5" font-weight="650" fill="#1D4ED8">supaxlsx</text>
+</svg>

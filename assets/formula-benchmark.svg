@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="450" viewBox="0 0 900 450" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<rect x="0.5" y="0.5" width="899" height="449" rx="10" fill="#FFFFFF" stroke="#E2E8F0"/>
+<text x="24" y="28" font-size="16" font-weight="700" fill="#0F172A">supaxlsx Formula Engine — 50,000-Formula DAG &amp; Excel 365 Benchmarks</text>
+<text x="24" y="45" font-size="11" fill="#64748B">Log-scale milliseconds (ms) across CPython 3.15 + Rust, Bun, and Node vs HyperFormula 3.1 · Apple M3 Max</text>
+<text x="876" y="45" text-anchor="end" font-size="10.5" fill="#64748B">← Lower is faster</text>
+<line x1="24" y1="54" x2="876" y2="54" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="24" y="68" width="415" height="175" rx="6" fill="#F8FAFC" stroke="#E2E8F0"/>
+<text x="36" y="90" font-size="12.5" font-weight="650" fill="#0F172A">50k Multi-Sheet DAG Build + Eval (warm ms)</text>
+<text x="36" y="118" font-size="10.5" fill="#334155">supaxlsx (Python 3.15 + Rust)</text>
+<rect x="189" y="107" width="113.0" height="14" rx="3" fill="#0284C7"/>
+<text x="308.0" y="118" font-size="10.5" font-weight="600" fill="#0F172A">38.65 ms</text>
+<text x="36" y="144" font-size="10.5" fill="#334155">supaxlsx (Bun)</text>
+<rect x="189" y="133" width="109.3" height="14" rx="3" fill="#2563EB"/>
+<text x="304.3" y="144" font-size="10.5" font-weight="600" fill="#0F172A">27.56 ms</text>
+<text x="36" y="170" font-size="10.5" fill="#334155">supaxlsx (Node)</text>
+<rect x="189" y="159" width="114.8" height="14" rx="3" fill="#3B82F6"/>
+<text x="309.8" y="170" font-size="10.5" font-weight="600" fill="#0F172A">45.88 ms</text>
+<text x="36" y="196" font-size="10.5" fill="#334155">HyperFormula 3.1 (Node)</text>
+<rect x="189" y="185" width="174.4" height="14" rx="3" fill="#94A3B8"/>
+<text x="369.4" y="196" font-size="10.5" font-weight="600" fill="#0F172A">12085.06 ms</text>
+<text x="36" y="222" font-size="10.5" fill="#334155">HyperFormula 3.1 (Bun)</text>
+<rect x="189" y="211" width="173.2" height="14" rx="3" fill="#CBD5E1"/>
+<text x="368.2" y="222" font-size="10.5" font-weight="600" fill="#0F172A">10812.56 ms</text>
+<rect x="457" y="68" width="415" height="175" rx="6" fill="#F8FAFC" stroke="#E2E8F0"/>
+<text x="469" y="90" font-size="12.5" font-weight="650" fill="#0F172A">50k DAG Full recalculate() (warm ms)</text>
+<text x="469" y="118" font-size="10.5" fill="#334155">supaxlsx (Python 3.15 + Rust)</text>
+<rect x="622" y="107" width="93.0" height="14" rx="3" fill="#0284C7"/>
+<text x="721.0" y="118" font-size="10.5" font-weight="600" fill="#0F172A">6.02 ms</text>
+<text x="469" y="144" font-size="10.5" fill="#334155">supaxlsx (Bun)</text>
+<rect x="622" y="133" width="97.6" height="14" rx="3" fill="#2563EB"/>
+<text x="725.6" y="144" font-size="10.5" font-weight="600" fill="#0F172A">9.27 ms</text>
+<text x="469" y="170" font-size="10.5" fill="#334155">supaxlsx (Node)</text>
+<rect x="622" y="159" width="100.5" height="14" rx="3" fill="#3B82F6"/>
+<text x="728.5" y="170" font-size="10.5" font-weight="600" fill="#0F172A">12.16 ms</text>
+<text x="469" y="196" font-size="10.5" fill="#334155">HyperFormula 3.1 (Node)</text>
+<rect x="622" y="185" width="174.4" height="14" rx="3" fill="#94A3B8"/>
+<text x="802.4" y="196" font-size="10.5" font-weight="600" fill="#0F172A">12252.30 ms</text>
+<text x="469" y="222" font-size="10.5" fill="#334155">HyperFormula 3.1 (Bun)</text>
+<rect x="622" y="211" width="173.3" height="14" rx="3" fill="#CBD5E1"/>
+<text x="801.3" y="222" font-size="10.5" font-weight="600" fill="#0F172A">11095.91 ms</text>
+<rect x="24" y="257" width="415" height="175" rx="6" fill="#F8FAFC" stroke="#E2E8F0"/>
+<text x="36" y="279" font-size="12.5" font-weight="650" fill="#0F172A">Single-Cell Incremental setCell() (ms)</text>
+<text x="36" y="307" font-size="10.5" fill="#334155">supaxlsx (Bun)</text>
+<rect x="189" y="296" width="28.6" height="14" rx="3" fill="#2563EB"/>
+<text x="223.6" y="307" font-size="10.5" font-weight="600" fill="#0F172A">0.0046 ms</text>
+<text x="36" y="333" font-size="10.5" fill="#334155">supaxlsx (Node)</text>
+<rect x="189" y="322" width="28.0" height="14" rx="3" fill="#3B82F6"/>
+<text x="223.0" y="333" font-size="10.5" font-weight="600" fill="#0F172A">0.0045 ms</text>
+<text x="36" y="359" font-size="10.5" fill="#334155">supaxlsx (Python 3.15 + Rust)</text>
+<rect x="189" y="348" width="68.6" height="14" rx="3" fill="#0284C7"/>
+<text x="263.6" y="359" font-size="10.5" font-weight="600" fill="#0F172A">0.0395 ms</text>
+<text x="36" y="385" font-size="10.5" fill="#334155">HyperFormula 3.1 (Bun)</text>
+<rect x="189" y="374" width="101.6" height="14" rx="3" fill="#CBD5E1"/>
+<text x="296.6" y="385" font-size="10.5" font-weight="600" fill="#0F172A">0.2323 ms</text>
+<text x="36" y="411" font-size="10.5" fill="#334155">HyperFormula 3.1 (Node)</text>
+<rect x="189" y="400" width="109.8" height="14" rx="3" fill="#94A3B8"/>
+<text x="304.8" y="411" font-size="10.5" font-weight="600" fill="#0F172A">0.3608 ms</text>
+<rect x="457" y="257" width="415" height="175" rx="6" fill="#F8FAFC" stroke="#E2E8F0"/>
+<text x="469" y="279" font-size="12.5" font-weight="650" fill="#0F172A">10k-Row Excel 365 Dynamic Pipeline (ms)</text>
+<text x="469" y="307" font-size="10.5" fill="#334155">supaxlsx (Python 3.15 + Rust)</text>
+<rect x="622" y="296" width="154.6" height="14" rx="3" fill="#0284C7"/>
+<text x="782.6" y="307" font-size="10.5" font-weight="600" fill="#0F172A">4.00 ms</text>
+<text x="469" y="333" font-size="10.5" fill="#334155">supaxlsx (Bun)</text>
+<rect x="622" y="322" width="151.3" height="14" rx="3" fill="#2563EB"/>
+<text x="779.3" y="333" font-size="10.5" font-weight="600" fill="#0F172A">3.35 ms</text>
+<text x="469" y="359" font-size="10.5" fill="#334155">supaxlsx (Node)</text>
+<rect x="622" y="348" width="160.3" height="14" rx="3" fill="#3B82F6"/>
+<text x="788.3" y="359" font-size="10.5" font-weight="600" fill="#0F172A">5.41 ms</text>
+</svg>

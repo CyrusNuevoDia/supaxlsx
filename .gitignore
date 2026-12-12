@@ -1,0 +1,23 @@
+.DS_Store
+node_modules
+dist
+datasets/*.xlsx
+**/.cache/
+stats.txt
+
+# Python & Rust
+__pycache__/
+*.py[cod]
+*.so
+*.pyd
+*.whl
+.venv/
+.pyodide-venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+py/target/
+py/dist/
+py/dist-pyodide/
+py/build/
+*.egg-info/

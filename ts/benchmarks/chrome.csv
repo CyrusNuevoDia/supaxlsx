@@ -1,0 +1,21 @@
+runtime,op,file,lib,ms,mb_s,max_raf_ms,peak_heap_delta_mb,worker
+Chrome 158,parse,small-mixed.xlsx,supaxlsx,11.000,10.60,16.60,2.48,false
+Chrome 158,parse,small-mixed.xlsx,xlsx,30.600,3.81,16.70,8.57,false
+Chrome 158,parse,small-mixed.xlsx,exceljs,40.300,2.89,16.70,17.24,false
+Chrome 158,parse,messy-i18n-styles.xlsx,supaxlsx,130.800,20.18,16.70,8.56,true
+Chrome 158,parse,messy-i18n-styles.xlsx,xlsx,594.200,4.44,581.10,58.17,false
+Chrome 158,parse,messy-i18n-styles.xlsx,exceljs,746.500,3.54,600.00,185.32,false
+Chrome 158,parse,wide-120cols.xlsx,supaxlsx,444.700,21.83,33.30,30.75,true
+Chrome 158,parse,wide-120cols.xlsx,xlsx,3066.600,3.17,3065.10,247.83,false
+Chrome 158,parse,numeric-dense-100k.xlsx,supaxlsx,471.500,22.53,33.40,26.83,true
+Chrome 158,parse,numeric-dense-100k.xlsx,xlsx,2875.800,3.69,2864.40,223.62,false
+Chrome 158,workbook.parse,multisheet-10x50k.xlsx,supaxlsx,1802.400,19.55,183.30,66.55,true
+Chrome 158,workbook.parse,multisheet-10x50k.xlsx,xlsx,9511.000,3.71,9498.80,575.52,false
+Chrome 158,bytes,small-mixed.xlsx,supaxlsx,4.600,25.36,16.60,3.44,false
+Chrome 158,bytes,small-mixed.xlsx,xlsx,22.800,5.12,16.70,17.41,false
+Chrome 158,bytes,small-mixed.xlsx,exceljs,36.600,3.19,16.70,31.30,false
+Chrome 158,bytes,messy-i18n-styles.xlsx,supaxlsx,101.500,26.01,16.70,9.39,true
+Chrome 158,bytes,messy-i18n-styles.xlsx,xlsx,585.800,4.51,582.70,113.26,false
+Chrome 158,bytes,messy-i18n-styles.xlsx,exceljs,749.700,3.52,383.30,195.49,false
+Chrome 158,bytes,wide-120cols.xlsx,supaxlsx,343.500,28.26,16.80,34.30,true
+Chrome 158,bytes,wide-120cols.xlsx,xlsx,2326.500,4.17,2315.10,401.49,false
