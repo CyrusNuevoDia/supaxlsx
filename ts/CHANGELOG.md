@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.2](https://github.com/CyrusNuevoDia/supaxlsx/compare/ts-v0.0.1...ts-v0.0.2) (2026-12-12)
+
+
+### Features
+
+* **ts:** expand and optimize formula engine to 316 Excel/365 functions, structured tables, and @ intersection ([0db53b5](https://github.com/CyrusNuevoDia/supaxlsx/commit/0db53b5a4bae52a217e289c5cff1cbe300b3d2ad))
+
 ## 0.0.1 (2026-12-12)
 
 
