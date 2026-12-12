@@ -1,6 +1,6 @@
 {
   "name": "supaxlsx",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "description": "Fast, zero-dependency, constant-memory ECMA-376 XLSX parser and encoder",
   "type": "module",
   "sideEffects": false,
