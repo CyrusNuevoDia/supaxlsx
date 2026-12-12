@@ -1,69 +1,96 @@
 # supaxlsx
 
-**Zero-dependency, streaming `.xlsx` (ECMA-376 + ZIP64) parser, native Excel formula evaluator, and encoder for JavaScript/TypeScript and Python.**
+**Fast, zero-dependency, constant-memory ECMA-376 XLSX parser, native Excel formula engine, and encoder for JavaScript/TypeScript and Python.**
 
-- **TypeScript (`ts/`):** Zero runtime dependencies; streaming DEFLATE + WASM SIMD128 XML scanner, central-directory random access, column projection pushdown, packed columnar mode (`Float64Array`), multi-worker parallelism (`OS cores - 1`), native Excel + Excel 365 formula engine (`supaxlsx/formula`), SheetJS (`supaxlsx/compat/xlsx`) & ExcelJS (`supaxlsx/compat/exceljs`) drop-in shims, and zero-dep CLI across Bun, Node, Browsers, and Cloudflare Workerd.
-- **Python (`py/`):** Zero runtime Python dependencies (`dependencies = []`); native Rust (`pyo3` + `zlib-rs` + `memchr` + `fast-float2`) engine running on CPython 3.15 (targeting `3.10–3.15`, including PEP 814 `builtins.frozendict` and free-threaded `3.14t`/`3.15t`), GIL-free parallel sheet parsing, native Rust Excel + Excel 365 formula evaluator, `openpyxl` & `python-calamine` drop-in shims, and zero-dep CLI.
+- **JavaScript and TypeScript ([`ts/`](ts/README.md)):** 11.1×–19.2× faster single-sheet parsing, 49.6× faster 10-sheet workbooks (214.0 MB/s on Bun), 6.1×–9.8× faster encoding, and 1M-row streaming in 28.9–53.6 MB peak RSS Δ on Bun and Node, plus 4.6×–7.7× faster in Chrome with 60fps Web Worker encoding and zero dependencies.
+- **Python ([`py/`](py/README.md)):** Native Rust engine (`pyo3` + `zlib-rs` + `memchr` + `fast-float2`) with 1.6×–15.2× faster single-sheet reading at lower peak RSS than `fastexcel`, `polars`, and `python-calamine`, 4.1×–7.3× faster multi-sheet workbooks (112.3 MB/s), 13.7×–20.8× faster encoding in 0.4–4.2 MB peak RSS Δ, and 16.2× faster 1M-row streaming writes with 0.21 MB streaming read RSS Δ on CPython `3.10–3.15` (`3.14t`/`3.15t`), plus 28.0×–53.9× faster on Pyodide WebAssembly SIMD128.
 
----
+## Packages
 
-## Performance Highlights (Apple M3 Max)
+| Package | Directory | Install | Engine | Docs and benchmarks |
+| --- | --- | --- | --- | --- |
+| **JavaScript / TypeScript** | [`ts/`](ts/) | `npm install supaxlsx` / `bun add supaxlsx` | JS + inline WASM SIMD128 + worker threads / Web Workers | [README](ts/README.md) · [Benchmarks](ts/benchmarks/README.md) |
+| **Python** | [`py/`](py/) | `pip install supaxlsx` / `uv add supaxlsx` | Native Rust SIMD (`pyo3`) · Python `3.10–3.15` (`3.14t`/`3.15t`) + Pyodide | [README](py/README.md) · [Benchmarks](py/benchmarks/README.md) |
 
-### TypeScript (`bun 1.4.5` & `node v26.14.0` — `ts/benchmarks/`)
+## Benchmarks
 
-| Workload | Runtime | `supaxlsx` | `xlsx` (SheetJS) | `exceljs` | Peak RSS Δ |
-| --- | --- | --- | --- | --- | --- |
-| `parse` (`messy-i18n-styles.xlsx`, 2.6 MB) | Bun | **26.81 ms** (98.47 MB/s) | 645.30 ms (24.1×) | 511.76 ms (19.1×) | **21.56 MB** |
-| `parse` (`wide-120cols.xlsx`) | Bun | **99.51 ms** (97.55 MB/s) | 3012.75 ms (30.3×) | — | **59.82 MB** |
-| `parse` (`numeric-dense-100k.xlsx`) | Bun | **102.94 ms** (103.19 MB/s) | 2854.56 ms (27.7×) | — | **36.41 MB** |
-| `workbook.parse` (`multisheet-10x50k.xlsx`) | Bun | **164.68 ms** (213.98 MB/s) | 8176.26 ms (49.6×) | — | **334.91 MB** |
-| `bytes` (`wide-120cols.xlsx`) | Bun | **229.02 ms** (42.38 MB/s) | 1864.93 ms (8.1×) | — | **60.28 MB** |
-| `stream.parse` / `stream.bytes` (`massive-1m.xlsx`) | Bun | **91.15 MB/s** / **56.07 MB/s** | — | — | **53.58 MB** / **38.16 MB** |
-| `parse` (`wide-120cols.xlsx`) | Node | **104.89 ms** (92.54 MB/s) | 3199.52 ms (30.5×) | — | **68.98 MB** |
-| `workbook.parse` (`multisheet-10x50k.xlsx`) | Node | **285.44 ms** (123.46 MB/s) | 11519.99 ms (40.4×) | — | **367.30 MB** |
-| `bytes` (`messy-i18n-styles.xlsx`) | Node | **107.88 ms** (24.47 MB/s) | 517.90 ms (4.8×) | 945.00 ms (8.8×) | **12.12 MB** |
-| `stream.parse` / `stream.bytes` (`massive-1m.xlsx`) | Node | **76.75 MB/s** / **44.88 MB/s** | — | — | **32.42 MB** / **28.87 MB** |
+Geometric-mean speedup ranges of `supaxlsx` over every benchmarked library across all 6 datasets (from `117 KB` to `113 MB` / `1,000,000` rows on Apple M3 Max):
 
-### Python (`CPython 3.15.2` + Rust — `py/benchmarks/cpython.csv`)
+| Operation | Bun `1.4.5` | Node `v26.14.0` | Chrome `158` | CPython `3.15.2` | Pyodide `WASM` |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `parse` / `load` | **11.1×–19.2×** faster (37.5–103.2 MB/s) | **8.6×–17.9×** faster (24.8–92.5 MB/s) | **4.6×–4.8×** faster (10.6–22.5 MB/s) | **1.6×–15.2×** faster (35.7–55.5 MB/s) | **28.0×** faster (25.2–46.2 MB/s) |
+| `workbook.parse` / `workbook.load` (`10×50k`) | **49.6×** faster (214.0 MB/s · 334.9 MB RSS Δ) | **40.4×** faster (123.5 MB/s · 367.3 MB RSS Δ) | **5.3×** faster (19.6 MB/s) | **4.1×–7.3×** faster (112.3 MB/s · 266.4 MB RSS Δ) | **35.9 MB/s** (`983 ms`) |
+| `stream.parse` / `stream.load` (`1M×12`) | **91.2 MB/s** (53.6 MB RSS Δ) | **76.8 MB/s** (32.4 MB RSS Δ) | — | **60.8 MB/s** (0.21 MB RSS Δ) | **43.1 MB/s** (0.59 MB RSS Δ) |
+| `bytes` / `dump` | **6.1×–9.8×** faster (40.4–51.2 MB/s) | **4.6×–9.4×** faster (24.5–32.5 MB/s) | **5.8×–7.7×** faster (60fps) | **13.7×–20.8×** faster (0.4–4.2 MB RSS Δ) | **36.4×–53.9×** faster (24.6–36.8 MB/s) |
+| `stream.bytes` / `stream.dump` (`1M×12`) | **56.1 MB/s** (38.2 MB RSS Δ) | **44.9 MB/s** (28.9 MB RSS Δ) | — | **16.2×** faster (53.3 MB/s · 3.5 MB RSS Δ) | **32.1 MB/s** (0.84 MB RSS Δ) |
 
-| Workload | `supaxlsx` | `fastexcel` | `calamine` | `polars` | `openpyxl` / `xlsxwriter` | Peak RSS Δ |
-| --- | --- | --- | --- | --- | --- | --- |
-| `load` (`messy-i18n-styles.xlsx`) | **47.56 ms** (55.51 MB/s) | 92.24 ms (1.9×) | 157.31 ms (3.3×) | 91.90 ms (1.9×) | 874.55 ms (18.4×) | **26.87 MB** |
-| `load` (`wide-120cols.xlsx`) | **189.17 ms** (51.31 MB/s) | 328.90 ms (1.7×) | 581.79 ms (3.1×) | 337.52 ms (1.8×) | — | **91.96 MB** |
-| `load` (`numeric-dense-100k.xlsx`) | **193.44 ms** (54.91 MB/s) | 329.02 ms (1.7×) | 585.04 ms (3.0×) | 336.61 ms (1.7×) | — | **85.02 MB** |
-| `workbook.load` (`multisheet-10x50k.xlsx`) | **313.85 ms** (112.28 MB/s) | 1285.20 ms (4.1×) | 2290.38 ms (7.3×) | — | — | **266.42 MB** |
-| `dump` (`messy-i18n-styles.xlsx`) | **60.49 ms** (43.41 MB/s) | — | — | 1379.06 ms (22.8×) | 1151.08 ms (19.0×) | **0.82 MB** |
-| `dump` (`numeric-dense-100k.xlsx`) | **242.61 ms** (43.82 MB/s) | — | — | 4565.73 ms (18.8×) | 3021.88 ms (12.5×) | **4.23 MB** |
-| `stream.load` (`massive-1m.xlsx`, 1M rows) | **1862.61 ms** (60.84 MB/s) | — | — | — | — | **0.21 MB** |
-| `stream.dump` (`massive-1m.xlsx`, 1M rows) | **2128.88 ms** (53.33 MB/s) | — | — | — | 34535.61 ms (16.2×) | **3.47 MB** |
+See [ts/benchmarks/README.md](ts/benchmarks/README.md) for Bun, Node, and Chrome charts and raw CSVs, and [py/benchmarks/README.md](py/benchmarks/README.md) for CPython and Pyodide charts and raw CSVs.
 
-### Speed vs Peak RAM & Formula Engine Charts
+## Quickstart
 
-![Bun Read Benchmarks](assets/speed-vs-ram-bun.svg)
-![Node Read Benchmarks](assets/speed-vs-ram-node.svg)
-![CPython 3.15 Read Benchmarks](assets/speed-vs-ram-cpython.svg)
-![CPython 3.15 Write Benchmarks](assets/encode-speed-vs-ram-cpython.svg)
-![Formula Engine Benchmarks](assets/formula-benchmark.svg)
+**TypeScript / JavaScript**
 
----
+```ts
+import * as XLSX from "supaxlsx";
 
-## Native Formula Engine (`supaxlsx/formula`, `evaluate: true`, `FormulaEngine`)
+// Async by default — auto-routes across worker_threads (Node/Bun) or Web Workers (browser)
+const buf = await XLSX.bytes([{ id: 1, name: "Ada", score: 98.5 }]);
+const rows = await XLSX.parse(buf);
+// -> [{ id: 1, name: "Ada", score: 98.5 }]
 
-- **155+ Excel & Excel 365 functions** implemented in 1-to-1 parity across `ts/src/formula/` and `py/rust/core/formula/`: classic Math/Trig/Stats, Logical, Lookup/Ref (`VLOOKUP`, `HLOOKUP`, multi-column `XLOOKUP`, `INDEX`/`MATCH`/`XMATCH`, `OFFSET`, `INDIRECT`, `TRANSPOSE`), Text (`TEXTSPLIT`, `TEXTBEFORE`, `TEXTAFTER`), Date/Time (1900 Lotus quirk & 1904 epoch), Info, Financial, plus Excel 365 dynamic arrays and lexical functions (`LET`, `LAMBDA`, `ISOMITTED`, `MAP`, `REDUCE`, `SCAN`, `BYROW`, `BYCOL`, `MAKEARRAY`, `FILTER`, `SORT`, `SORTBY`, `UNIQUE`, `SEQUENCE`, `TAKE`, `DROP`, `HSTACK`, `VSTACK`, `CHOOSECOLS`, `CHOOSEROWS`, `TOCOL`, `TOROW`).
-- **Dynamic Array Spilling & Dependency Inspection:** Spill range `#` operator (`A1#`), `#SPILL!` conflict detection + automatic unblocking on `setCell`, `#CALC!`, and `getPrecedents` / `getDependents` / `getSpillRange`.
-- **DAG & Compiler Depth:** TS zero-allocation streaming Pratt parser + exact byte-verified row-shifted template sharing + unboxed numeric fast-path; iterative Tarjan SCC cycle detection (`#REF!`), `<definedNames>`, 3D cross-sheet ranges, per-sheet lookup cache invalidation, and cached `<v>` write-back verified in `openpyxl`, `calamine`, `SheetJS`, and `ExcelJS`.
-- **50,000-Formula Multi-Sheet DAG (`ts/benchmarks/formula.csv`):**
-  - **Bun (`bun 1.4.5`):** `27.56 ms` warm (`59.99 ms` cold) — **392× faster** than `HyperFormula 3.1` (`10,812.56 ms`); full `recalculate() = 9.27 ms` (**1,197× faster**); single-cell `setCell() = 0.0046 ms` (**50× faster**).
-  - **Node (`node v26.14.0`):** `45.88 ms` warm (`77.54 ms` cold) — **263× faster** than `HyperFormula 3.1` (`12,085.06 ms`); full `recalculate() = 12.16 ms`; single-cell `setCell() = 0.0045 ms` (**80× faster**).
-  - **CPython 3.15.2 + Rust:** `38.65 ms` warm (`32.99 ms` cold); full `recalculate() = 6.02 ms`; single-cell `set_cell() = 0.0395 ms`.
+// Constant-memory 1M-row streaming into packed Float64Array columns
+await XLSX.stream.parse("massive.xlsx", { layout: "columns" }, (batch) => {
+  // process columnar batches in O(1) memory
+});
 
----
+// Multi-sheet workbooks
+const wbBytes = await XLSX.workbook.bytes([
+  { name: "Inputs", data: [{ item: "pen", qty: 3 }] },
+  { name: "Summary", data: [{ total: 3 }] },
+]);
+const wb = await XLSX.workbook.parse(wbBytes);
 
-## Drop-in Compat Layers & CLI
+// Or synchronous single-threaded core:
+import { bytes, parse } from "supaxlsx/sync";
+const syncRows = parse(bytes([{ id: 1, name: "Ada" }]));
+```
 
-- **TS:** `import XLSX from "supaxlsx/compat/xlsx"` (SheetJS) and `import { Workbook } from "supaxlsx/compat/exceljs"` (ExcelJS), plus ESM/CJS/browser/Workerd bundles (`supaxlsx/formula`, `supaxlsx/sync`, `supaxlsx/parse`, `supaxlsx/bytes`, `supaxlsx/stream`, `supaxlsx/workbook`).
-- **Python:** `from supaxlsx.compat import openpyxl, calamine` (`Workbook`, `load_workbook`, `CalamineWorkbook`).
-- **Zero-dep CLI (`supaxlsx`):**
+**Python**
+
+```python
+import supaxlsx
+from supaxlsx import Sheet
+
+raw = supaxlsx.dumps([{"id": 1, "name": "Ada", "score": 98.5}])
+rows = supaxlsx.loads(raw)
+# -> [frozendict({'id': 1, 'name': 'Ada', 'score': 98.5})]  (dict on <3.15 without [compat])
+
+# Packed array.array columns with projection pushdown
+cols = supaxlsx.load("data.xlsx", layout="columns", columns=["id", "score"])
+
+# Constant-memory streaming
+for row in supaxlsx.stream.load("massive.xlsx"):
+    ...
+supaxlsx.stream.dump(rows, "large_out.xlsx")
+
+# Multi-sheet workbooks
+wb_raw = supaxlsx.workbook.dumps(
+    [Sheet(name="Inputs", data=[{"item": "pen", "qty": 3}])]
+)
+wb = supaxlsx.workbook.loads(wb_raw)
+
+# Or drop-in compat shims for openpyxl and python-calamine:
+from supaxlsx.compat import calamine, openpyxl
+
+owb = openpyxl.load_workbook("report.xlsx", data_only=True)
+cal = calamine.CalamineWorkbook.from_path("report.xlsx")
+```
+
+## Formula engine, compat layers, and CLI
+
+- **Native Excel and Excel 365 formula engine:** Both TypeScript (`supaxlsx/formula`, `createFormulaEngine`) and Rust (`FormulaEngine`) implement **310+ Excel and Excel 365 functions** in 1-to-1 parity — including `XLOOKUP`, `XNPV`/`XIRR`/`MIRR`/`IPMT`/`PPMT`/`CUMIPMT`/`CUMPRINC`, `YEARFRAC` (bases 0–4), `STDEV*`/`VAR*`/`CORREL`/`SLOPE`/`PERCENTILE*`/`NORM*`, `MMULT`/`MDETERM`/`MINVERSE`, `AGGREGATE`, `LET`, `LAMBDA`, `MAP`, `REDUCE`, `SCAN`, `FILTER`, `SORT`, `SEQUENCE`, `WRAPROWS`/`WRAPCOLS`/`EXPAND`, ReDoS-safe `REGEXTEST`/`REGEXEXTRACT`/`REGEXREPLACE`, Excel Table structured references (`Table1[Col]`, `[@Col]`), `@` implicit intersection, spill range `#` (`A1#`), `#SPILL!` conflict detection, Tarjan SCC cycle detection, `<definedNames>`, 3D ranges, and cached `<v>` write-back. On a 50,000-formula multi-sheet DAG, `supaxlsx` evaluates in `26.7 ms` warm (`9.4 ms` full recalc · `5.5 µs` `setCell`) on Bun — **396× faster** than HyperFormula 3.1 — and `35.6 ms` warm (`4.1 ms` full recalc · `1.0 µs` `set_cell`) on CPython 3.15 + Rust.
+- **Drop-in compat layers:** Migrate existing codebases without rewriting call sites using `supaxlsx/compat/xlsx` (SheetJS), `supaxlsx/compat/exceljs` (ExcelJS), `supaxlsx.compat.openpyxl`, and `supaxlsx.compat.calamine`.
+- **Zero-dependency CLI (`supaxlsx`):** Inspect workbook metadata, convert between `.xlsx` and `.csv`/`.json`/`.jsonl`, evaluate formulas with cached value write-back, and validate ECMA-376/ZIP64 archives:
   ```bash
   supaxlsx inspect workbook.xlsx --json
   supaxlsx convert input.xlsx out.csv --sheet 0 --eval
@@ -71,18 +98,19 @@
   supaxlsx validate workbook.xlsx --json
   ```
 
----
-
 ## Development
 
-```bash
-just check                  # run all lint, typecheck, build, and tests across ts/ and py/
-just ts check               # oxlint, tsc --noEmit, tsdown, bun test (ESM/CJS/browser/workerd)
-just py check               # uv sync (CPython 3.15), cargo fmt/clippy/test, ruff, ty, pyright, pytest -n auto
-just benchmark --lib all    # sequential Bun -> Node -> CPython speed + RAM benchmarks & charts
-```
+Use [`just`](https://github.com/casey/just) from the repository root — every command works across both packages or scoped to `ts` or `py`:
 
-See [AGENTS.md](AGENTS.md), [ADR.md](ADR.md), [ts/README.md](ts/README.md), [py/README.md](py/README.md), [GOAL.md](GOAL.md), [GOAL2.md](GOAL2.md), and [GOAL3.md](GOAL3.md).
+```bash
+just check                  # run all lint, typecheck, build, and test checks across ts/ and py/
+just build                  # build ts/ bundles and py/ wheel
+just test                   # run all tests across ts/ and py/
+just ts check               # oxlint, tsc --noEmit, tsdown, and bun test (ESM/CJS/browser/workerd)
+just py check               # cargo fmt/clippy/test, ruff, ty, pyright, and pytest -n auto
+just ts benchmark bun --lib all
+just py benchmark cpython --lib all
+```
 
 ## License
 
