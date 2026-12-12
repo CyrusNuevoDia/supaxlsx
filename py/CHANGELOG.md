@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.0.2](https://github.com/CyrusNuevoDia/supaxlsx/compare/py-v0.0.1...py-v0.0.2) (2026-12-12)
+
+
+### Features
+
+* **py:** expand and optimize Rust formula engine to 316 Excel/365 functions, PikeVM regex, structured tables, and @ intersection ([7cdbe42](https://github.com/CyrusNuevoDia/supaxlsx/commit/7cdbe42d2d94c4509e93e9603fb70163289dc636))
+
+
+### Documentation
+
+* refresh root, TypeScript, and Python READMEs with benchmark tables ([cbdcecb](https://github.com/CyrusNuevoDia/supaxlsx/commit/cbdcecb47a5141039575cd1c325b54a094434132))
+
 ## 0.0.1 (2026-12-12)
 
 
