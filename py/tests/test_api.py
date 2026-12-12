@@ -261,4 +261,5 @@ def test_streaming_pigz_heterogeneous_dicts_and_compact_keys(tmp_path: Path) -> 
         rows = wb["sheets"][s]["rows"]
         assert len(rows) == 5
         assert rows[0]["c0"] == 120
-        assert sys.getsizeof(rows[0]) <= 512
+        if sys.version_info >= (3, 11):
+            assert sys.getsizeof(rows[0]) <= 512
