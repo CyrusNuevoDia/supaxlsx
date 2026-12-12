@@ -40,8 +40,13 @@ jobs:
         working-directory: ts
 
       - parallel:
-          - name: check[ts]
-            run: just ts lint
+          - name: lint[ts]
+            working-directory: ts
+            run: bunx oxlint .
+
+          - name: typecheck[ts]
+            working-directory: ts
+            run: bunx tsc --noEmit
 
           - name: build[ts]
             run: just ts build

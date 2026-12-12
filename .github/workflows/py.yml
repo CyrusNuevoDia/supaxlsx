@@ -19,6 +19,7 @@ jobs:
     name: test[${{ matrix.python-version }}]
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         python-version: ["3.10", "3.11", "3.12", "3.13", "3.14", "3.14t", "3.15", "3.15t"]
 
@@ -62,8 +63,25 @@ jobs:
         working-directory: py
 
       - parallel:
-          - name: lint[py]
-            run: just py lint
+          - name: ruff[py]
+            working-directory: py
+            run: |
+              uv run ruff check src tests
+              uv run ruff format --check src tests
+
+          - name: ty[py]
+            working-directory: py
+            run: uv run ty check src tests
+
+          - name: pyright[py]
+            working-directory: py
+            run: uv run pyright src tests
+
+          - name: clippy[rs]
+            working-directory: py
+            run: |
+              cargo fmt --check
+              PYO3_PYTHON="$PWD/.venv/bin/python" cargo clippy -- -D warnings
 
           - name: test[py]
             run: just py test
