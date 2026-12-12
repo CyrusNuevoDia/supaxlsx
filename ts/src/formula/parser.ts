@@ -1,6 +1,6 @@
 import type { TokenKind } from "./lexer";
 import { EXCEL_MAX_COLS, EXCEL_MAX_ROWS, EMPTY_VAL, boolVal, errVal, numVal, strVal } from "./types";
-import type { BinaryOp, FormulaAST, FormulaErrorCode, ParsedSheetRef } from "./types";
+import type { BinaryOp, FormulaAST, FormulaErrorCode, ParsedSheetRef, TableRefQualifier, TableRefSpec } from "./types";
 
 const VALID_ERRORS = new Set<string>([
   "#NULL!",
@@ -90,8 +90,161 @@ export function tryParseCellRefIdent(raw: string): { row: number; col: number } 
 }
 
 function prefixBP(op: string): number {
+  if (op === "@") {return 85;}
   if (op === "+" || op === "-") {return 60;}
   return 0;
+}
+
+function unescapeTableIdent(raw: string): string {
+  if (!raw.includes("'")) {return raw;}
+  let out = "";
+  for (let i = 0; i < raw.length; i++) {
+    if (raw.charCodeAt(i) === 0x27 && i + 1 < raw.length) {
+      out += raw[++i]!;
+    } else {
+      out += raw[i]!;
+    }
+  }
+  return out;
+}
+
+function normalizeTableQualifier(raw: string): TableRefQualifier | null {
+  const up = raw.trim().toUpperCase();
+  if (
+    up === "#ALL" ||
+    up === "#DATA" ||
+    up === "#HEADERS" ||
+    up === "#TOTALS" ||
+    up === "#THIS ROW"
+  ) {
+    return up;
+  }
+  return null;
+}
+
+function stripOuterBrackets(s: string): string {
+  const t = s.trim();
+  if (t.startsWith("[") && t.endsWith("]")) {
+    return t.slice(1, -1);
+  }
+  return t;
+}
+
+function splitTopLevelTableParts(inner: string): Array<string> {
+  const parts: Array<string> = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < inner.length; i++) {
+    const ch = inner.charCodeAt(i);
+    if (ch === 0x27 && i + 1 < inner.length) {
+      i++;
+      continue;
+    }
+    if (ch === 0x5b) {depth++;}
+    else if (ch === 0x5d) {depth--;}
+    else if (ch === 0x2c && depth === 0) {
+      parts.push(inner.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  parts.push(inner.slice(start).trim());
+  return parts;
+}
+
+function splitTopLevelColon(part: string): [string, string] | null {
+  let depth = 0;
+  for (let i = 0; i < part.length; i++) {
+    const ch = part.charCodeAt(i);
+    if (ch === 0x27 && i + 1 < part.length) {
+      i++;
+      continue;
+    }
+    if (ch === 0x5b) {depth++;}
+    else if (ch === 0x5d) {depth--;}
+    else if (ch === 0x3a && depth === 0) {
+      return [part.slice(0, i).trim(), part.slice(i + 1).trim()];
+    }
+  }
+  return null;
+}
+
+function parseTableRefSpec(rawBracket: string): TableRefSpec {
+  const inner = rawBracket.slice(1, -1).trim();
+  if (inner.length === 0) {
+    return { qualifiers: ["#DATA"], colStart: null, colEnd: null };
+  }
+  // Shorthand [@Col] or [@[Unit Price]] or [@[Col1]:[Col2]] or [@]
+  if (inner.startsWith("@")) {
+    const rest = inner.slice(1).trim();
+    if (rest.length === 0) {
+      return { qualifiers: ["#THIS ROW"], colStart: null, colEnd: null };
+    }
+    const colonPair = splitTopLevelColon(rest);
+    if (colonPair) {
+      return {
+        qualifiers: ["#THIS ROW"],
+        colStart: unescapeTableIdent(stripOuterBrackets(colonPair[0])),
+        colEnd: unescapeTableIdent(stripOuterBrackets(colonPair[1])),
+      };
+    }
+    return {
+      qualifiers: ["#THIS ROW"],
+      colStart: unescapeTableIdent(stripOuterBrackets(rest)),
+      colEnd: null,
+    };
+  }
+
+  // Single simple item (no nested brackets, e.g. [Col] or [#Totals])
+  if (!inner.includes("[")) {
+    const qual = normalizeTableQualifier(inner);
+    if (qual) {
+      return { qualifiers: [qual], colStart: null, colEnd: null };
+    }
+    return { qualifiers: ["#DATA"], colStart: unescapeTableIdent(inner), colEnd: null };
+  }
+
+  // Compound form: [[#Headers],[Col]], [[Col1]:[Col2]], [[#Data],[Col1]:[Col2]], etc.
+  const parts = splitTopLevelTableParts(inner);
+  const qualifiers: Array<TableRefQualifier> = [];
+  let colStart: string | null = null;
+  let colEnd: string | null = null;
+
+  for (const part of parts) {
+    if (!part) {continue;}
+    if (part.startsWith("@")) {
+      qualifiers.push("#THIS ROW");
+      const rest = part.slice(1).trim();
+      if (rest) {
+        const colonPair = splitTopLevelColon(rest);
+        if (colonPair) {
+          colStart = unescapeTableIdent(stripOuterBrackets(colonPair[0]));
+          colEnd = unescapeTableIdent(stripOuterBrackets(colonPair[1]));
+        } else {
+          colStart = unescapeTableIdent(stripOuterBrackets(rest));
+        }
+      }
+      continue;
+    }
+    const colonPair = splitTopLevelColon(part);
+    if (colonPair) {
+      colStart = unescapeTableIdent(stripOuterBrackets(colonPair[0]));
+      colEnd = unescapeTableIdent(stripOuterBrackets(colonPair[1]));
+      continue;
+    }
+    const stripped = stripOuterBrackets(part);
+    const qual = normalizeTableQualifier(stripped);
+    if (qual) {
+      qualifiers.push(qual);
+    } else {
+      colStart = unescapeTableIdent(stripped);
+    }
+  }
+
+  return {
+    qualifiers: qualifiers.length > 0 ? qualifiers : ["#DATA"],
+    colStart,
+    colEnd,
+  };
 }
 
 function infixBP(op: string): [number, number] | null {
@@ -447,6 +600,27 @@ class StreamingParser {
         this.lastScannedKind = "op";
         return;
       }
+      if (c === 0x5b) {
+        const start = this.idx++;
+        let depth = 1;
+        while (this.idx < len && depth > 0) {
+          const ch = src.charCodeAt(this.idx);
+          if (ch === 0x27 && this.idx + 1 < len) {
+            this.idx += 2;
+            continue;
+          }
+          if (ch === 0x5b) {depth++;}
+          else if (ch === 0x5d) {depth--;}
+          this.idx++;
+        }
+        if (depth !== 0) {
+          throw new Error("Unterminated structured reference '[...]' in formula");
+        }
+        slot.kind = "structRef";
+        slot.text = src.slice(start, this.idx);
+        this.lastScannedKind = "structRef";
+        return;
+      }
       if (
         c === 0x3d ||
         c === 0x2b ||
@@ -455,7 +629,8 @@ class StreamingParser {
         c === 0x2f ||
         c === 0x5e ||
         c === 0x26 ||
-        c === 0x25
+        c === 0x25 ||
+        c === 0x40
       ) {
         slot.kind = "op";
         slot.text = src[this.idx]!;
@@ -716,17 +891,36 @@ class StreamingParser {
       return { type: "lit", val: errVal(ec) };
     }
 
-    if (k === "op" && (this.cur.text === "+" || this.cur.text === "-")) {
+    if (k === "op" && (this.cur.text === "+" || this.cur.text === "-" || this.cur.text === "@")) {
       const op = this.cur.text;
       this.advance();
       const arg = this.parseExpr(prefixBP(op));
       return { type: "unary", op, arg };
     }
 
+    if (k === "structRef") {
+      const raw = this.cur.text;
+      this.advance();
+      return { type: "tableRef", tableName: null, spec: parseTableRefSpec(raw) };
+    }
+
     if (k === "lparen") {
       this.advance();
       const inner = this.parseExpr(0);
       this.skipSpaces();
+      if (this.cur.kind === "comma") {
+        const items: Array<FormulaAST> = [inner];
+        while (this.cur.kind === "comma") {
+          this.advance();
+          items.push(this.parseExpr(0));
+          this.skipSpaces();
+        }
+        if (this.cur.kind !== "rparen") {
+          throw new Error("Missing closing parenthesis ')' in formula");
+        }
+        this.advance();
+        return { type: "union", items };
+      }
       if (this.cur.kind !== "rparen") {
         throw new Error("Missing closing parenthesis ')' in formula");
       }
@@ -750,6 +944,11 @@ class StreamingParser {
     if (k === "ident") {
       const ident = this.cur.text;
       this.advance();
+      if (this.cur.kind === "structRef") {
+        const raw = this.cur.text;
+        this.advance();
+        return { type: "tableRef", tableName: ident, spec: parseTableRefSpec(raw) };
+      }
       if (this.cur.kind === "lparen") {
         const upFn = ident.toUpperCase();
         const args = this.parseArgList(upFn);

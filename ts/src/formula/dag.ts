@@ -1,4 +1,4 @@
-import type { FormulaAST, ParsedSheetRef } from "./types";
+import type { FormulaAST, ParsedSheetRef, TableRefSpec } from "./types";
 
 export interface DepTarget {
   sheetStart: number;
@@ -11,9 +11,18 @@ export interface DepTarget {
 
 export interface SheetLookupContext {
   currentSheet: number;
+  currentRow: number;
+  currentCol: number;
   resolveSheetRange: (ref?: ParsedSheetRef) => { s0: number; s1: number } | null;
   getUsedBounds: (sheetIdx: number) => { maxRow: number; maxCol: number };
   resolveDefinedName: (name: string, sheetIdx: number) => FormulaAST | null;
+  resolveTableRef?: (
+    tableName: string | null,
+    spec: TableRefSpec,
+    sheetIdx: number,
+    row: number,
+    col: number,
+  ) => DepTarget | null;
 }
 
 export interface DepStackEntry {
@@ -73,6 +82,25 @@ export function collectDependenciesInto(
         const resolved = ctx.resolveDefinedName(node.name, s);
         if (resolved) {
           stack.push({ node: resolved, sheetCtx: s, shadowed: null });
+        }
+        break;
+      }
+      case "tableRef": {
+        const resolved = ctx.resolveTableRef?.(
+          node.tableName,
+          node.spec,
+          sheetCtx,
+          ctx.currentRow,
+          ctx.currentCol,
+        );
+        if (resolved) {
+          deps.push(resolved);
+        }
+        break;
+      }
+      case "union": {
+        for (let i = node.items.length - 1; i >= 0; i--) {
+          stack.push({ node: node.items[i]!, sheetCtx, shadowed });
         }
         break;
       }

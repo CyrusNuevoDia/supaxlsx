@@ -7,6 +7,7 @@ export type TokenKind =
   | "err"
   | "ident"
   | "sheetPrefix"
+  | "structRef"
   | "op"
   | "lparen"
   | "rparen"
@@ -275,7 +276,38 @@ export function tokenizeFormula(src: string): Array<Token> {
       }
       continue;
     }
-    if (c === 0x3d || c === 0x2b || c === 0x2d || c === 0x2a || c === 0x2f || c === 0x5e || c === 0x26 || c === 0x25) {
+    if (c === 0x5b) {
+      // Structured table reference '[...]' with balanced nested brackets and '\'' escapes
+      const start = i++;
+      let depth = 1;
+      while (i < len && depth > 0) {
+        const ch = src.charCodeAt(i);
+        if (ch === 0x27 && i + 1 < len) {
+          i += 2;
+          continue;
+        }
+        if (ch === 0x5b) {depth++;}
+        else if (ch === 0x5d) {depth--;}
+        i++;
+      }
+      if (depth !== 0) {
+        throw new Error("Unterminated structured reference '[...]' in formula");
+      }
+      tokens.push({ kind: "structRef", text: src.slice(start, i) });
+      continue;
+    }
+
+    if (
+      c === 0x3d ||
+      c === 0x2b ||
+      c === 0x2d ||
+      c === 0x2a ||
+      c === 0x2f ||
+      c === 0x5e ||
+      c === 0x26 ||
+      c === 0x25 ||
+      c === 0x40
+    ) {
       tokens.push({ kind: "op", text: src[i]! });
       i++;
       continue;

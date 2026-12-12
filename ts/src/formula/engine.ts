@@ -10,6 +10,7 @@ import type {
   DefinedNameInfo,
   EncodeCell,
   EncodeSheetInput,
+  TableInfo,
   Workbook,
 } from "../types";
 import { collectDependencies, collectDependenciesInto, computeEvaluationOrder } from "./dag";
@@ -51,6 +52,7 @@ import type {
   ParsedSheetRef,
   ResolvedRange,
   SpillRange,
+  TableRefSpec,
 } from "./types";
 
 interface TemplateDepSpec {
@@ -335,6 +337,19 @@ function tagTemplateAST(a1: FormulaAST, a2: FormulaAST): FormulaAST | null {
       if (a1.name !== b2.name || !sheetRefsEqual(a1.sheet, b2.sheet)) {return null;}
       return a1;
     }
+    case "tableRef":
+      return null;
+    case "union": {
+      const b2 = a2 as Extract<FormulaAST, { type: "union" }>;
+      if (a1.items.length !== b2.items.length) {return null;}
+      const items: Array<FormulaAST> = new Array<FormulaAST>(a1.items.length);
+      for (let i = 0; i < a1.items.length; i++) {
+        const sub = tagTemplateAST(a1.items[i]!, b2.items[i]!);
+        if (!sub) {return null;}
+        items[i] = sub;
+      }
+      return { type: "union", items };
+    }
     case "unary": {
       const b2 = a2 as Extract<FormulaAST, { type: "unary" }>;
       if (a1.op !== b2.op) {return null;}
@@ -519,7 +534,13 @@ interface InternalSheetState {
   spillOwner: Map<number, number>;
   maxRow: number;
   maxCol: number;
+  hasLookupCache: boolean;
 }
+
+type CachedTableRef =
+  | { kind: "static"; range: ResolvedRange }
+  | { kind: "thisRow"; sheetIndex: number; minR: number; maxR: number; c0: number; c1: number }
+  | { kind: "error"; err: ErrorVal };
 
 function getSheetRow(sh: InternalSheetState, row: number): Array<FormulaScalar> | undefined {
   if (row < 0 || row >= EXCEL_MAX_ROWS) {return undefined;}
@@ -562,6 +583,7 @@ interface NormalizedSheetInput {
 interface NormalizedWorkbookSource {
   date1904: boolean;
   definedNames: Array<DefinedNameInfo>;
+  tables: Array<TableInfo>;
   sheets: Array<NormalizedSheetInput>;
 }
 
@@ -633,6 +655,7 @@ function normalizeSourceSheets(
     return {
       date1904,
       definedNames: pkg.info.definedNames ?? [],
+      tables: pkg.info.tables ?? [],
       sheets,
     };
   }
@@ -651,6 +674,7 @@ function normalizeSourceSheets(
       return {
         date1904: optDate1904 ?? false,
         definedNames: [],
+        tables: [],
         sheets: sheetInputs.map((si, idx) =>
           normalizeSheetData(
             si.name ?? `Sheet${idx + 1}`,
@@ -662,6 +686,7 @@ function normalizeSourceSheets(
     return {
       date1904: optDate1904 ?? false,
       definedNames: [],
+      tables: [],
       sheets: [normalizeSheetData("Sheet1", src)],
     };
   }
@@ -675,6 +700,7 @@ function normalizeSourceSheets(
       return {
         date1904: optDate1904 ?? wb.date1904 ?? false,
         definedNames: [],
+        tables: [],
         sheets: wb.sheets.map((si, idx) =>
           normalizeSheetData(
             si.name ?? `Sheet${idx + 1}`,
@@ -686,11 +712,12 @@ function normalizeSourceSheets(
     return {
       date1904: optDate1904 ?? false,
       definedNames: [],
+      tables: [],
       sheets: [normalizeSheetData("Sheet1", src)],
     };
   }
 
-  return { date1904: optDate1904 ?? false, definedNames: [], sheets: [] };
+  return { date1904: optDate1904 ?? false, definedNames: [], tables: [], sheets: [] };
 }
 
 class FormulaEngineImpl implements FormulaEngine {
@@ -699,6 +726,11 @@ class FormulaEngineImpl implements FormulaEngine {
   private readonly sheets: Array<InternalSheetState> = [];
   private readonly sheetIndexByName = new Map<string, number>();
   private readonly definedNames = new Map<string, { formula: string; ast: FormulaAST | null; localSheetId?: number }>();
+  private readonly tablesByName = new Map<string, TableInfo>();
+  private readonly tablesBySheet = new Map<number, Array<TableInfo>>();
+  private readonly tableColIndexCache = new Map<TableInfo, Map<string, number>>();
+  private readonly tableRefCache = new Map<TableRefSpec, CachedTableRef>();
+  private readonly astCache = new Map<string, FormulaAST>();
   private readonly nodes: Array<FormulaNode> = [];
   private topoOrder: Array<number> = [];
   private topoRank = new Int32Array(0);
@@ -730,12 +762,19 @@ class FormulaEngineImpl implements FormulaEngine {
     this.datesMode = options?.dates ?? "date";
     this.depCtx = {
       currentSheet: 0,
+      currentRow: 0,
+      currentCol: 0,
       resolveSheetRange: (ref) => this.resolveSheetRefRange(this.depCtx.currentSheet, ref),
       getUsedBounds: (sIdx) => {
         const sh = this.sheets[sIdx];
         return sh ? { maxRow: sh.maxRow, maxCol: sh.maxCol } : { maxRow: -1, maxCol: -1 };
       },
       resolveDefinedName: (name, sIdx) => this.resolveDefinedNameAST(name, sIdx),
+      resolveTableRef: (tableName, spec, sIdx, r, c) => {
+        const resolved = this.resolveTableRef(tableName, spec, sIdx, r, c);
+        if (!resolved || "kind" in resolved) {return null;}
+        return resolved;
+      },
     };
     this.evalCtx = {
       currentSheet: 0,
@@ -749,7 +788,13 @@ class FormulaEngineImpl implements FormulaEngine {
           this.evalCtx.currentRow,
           this.evalCtx.currentCol,
         ),
-      resolveRef: (sub) => this.resolveRefNode(sub, this.evalCtx.currentSheet),
+      resolveRef: (sub) =>
+        this.resolveRefNode(
+          sub,
+          this.evalCtx.currentSheet,
+          this.evalCtx.currentRow,
+          this.evalCtx.currentCol,
+        ),
       getCellScalar: (s, r, c) => this.getScalar(s, r, c),
       getUsedBounds: (s) => {
         const sh = this.sheets[s];
@@ -757,6 +802,16 @@ class FormulaEngineImpl implements FormulaEngine {
       },
       getSheetName: (s) => this.sheets[s]?.name ?? "",
       getSheetIndex: (nm) => this.sheetIndexByName.get(nm.toLowerCase()) ?? -1,
+      getSheetCount: () => this.sheets.length,
+      getCellFormula: (s, r, c) => {
+        const sh = this.sheets[s];
+        if (!sh) {return null;}
+        const nid = sh.formulas.get(cellCoordKey(r, c));
+        if (nid === undefined) {return null;}
+        const node = this.nodes[nid];
+        if (!node || node.removed) {return null;}
+        return node.formula;
+      },
       pushScope: (sc) => {
         this.scopes.push(sc);
       },
@@ -795,6 +850,8 @@ class FormulaEngineImpl implements FormulaEngine {
         if (!sheetCache) {
           sheetCache = new Map<string, Map<LookupKey, number>>();
           this.lookupCacheBySheet.set(s, sheetCache);
+          const sh = this.sheets[s];
+          if (sh) {sh.hasLookupCache = true;}
         }
         const cacheKey = `${r0}:${c0}:${r1}:${c1}:${isRowMajor ? 1 : 0}`;
         let map = sheetCache.get(cacheKey);
@@ -874,6 +931,24 @@ class FormulaEngineImpl implements FormulaEngine {
       this.definedNames.set(key, { formula: dn.formula, ast, localSheetId: dn.localSheetId });
     }
 
+    for (const tbl of norm.tables) {
+      this.tablesByName.set(tbl.name.toLowerCase(), tbl);
+      if (tbl.displayName) {
+        this.tablesByName.set(tbl.displayName.toLowerCase(), tbl);
+      }
+      let sheetTables = this.tablesBySheet.get(tbl.sheetIndex);
+      if (!sheetTables) {
+        sheetTables = [];
+        this.tablesBySheet.set(tbl.sheetIndex, sheetTables);
+      }
+      sheetTables.push(tbl);
+      const colMap = new Map<string, number>();
+      for (let ci = 0; ci < tbl.columns.length; ci++) {
+        colMap.set(tbl.columns[ci]!.toLowerCase(), ci);
+      }
+      this.tableColIndexCache.set(tbl, colMap);
+    }
+
     // Create sheet state objects first so template dep compilation can resolve cross-sheet names
     for (let sIdx = 0; sIdx < norm.sheets.length; sIdx++) {
       const sh = norm.sheets[sIdx]!;
@@ -894,6 +969,7 @@ class FormulaEngineImpl implements FormulaEngine {
         spillOwner: new Map(),
         maxRow: -1,
         maxCol: -1,
+        hasLookupCache: false,
       });
     }
 
@@ -957,10 +1033,16 @@ class FormulaEngineImpl implements FormulaEngine {
                 rowOffset = 1;
                 templateDeps = compiled.deps;
               } else {
-                try {
-                  ast = parseFormulaAST(cell.formula);
-                } catch {
-                  parseError = true;
+                const cached = this.astCache.get(cell.formula);
+                if (cached) {
+                  ast = cached;
+                } else {
+                  try {
+                    ast = parseFormulaAST(cell.formula);
+                    if (this.astCache.size < 4096) {this.astCache.set(cell.formula, ast);}
+                  } catch {
+                    parseError = true;
+                  }
                 }
                 tracker.lastRow = r;
                 tracker.lastFormula = cell.formula;
@@ -968,10 +1050,16 @@ class FormulaEngineImpl implements FormulaEngine {
                 tracker.template = null;
               }
             } else {
-              try {
-                ast = parseFormulaAST(cell.formula);
-              } catch {
-                parseError = true;
+              const cached = this.astCache.get(cell.formula);
+              if (cached) {
+                ast = cached;
+              } else {
+                try {
+                  ast = parseFormulaAST(cell.formula);
+                  if (this.astCache.size < 4096) {this.astCache.set(cell.formula, ast);}
+                } catch {
+                  parseError = true;
+                }
               }
               colTrackers.set(c, {
                 lastRow: r,
@@ -1007,7 +1095,7 @@ class FormulaEngineImpl implements FormulaEngine {
             slotRow[c] = cellValueToScalar(cell, this.date1904);
           }
         }
-        if (rowNonEmpty) {
+        if (rowNonEmpty || !sh.sparseRows) {
           const pIdx = r >>> PAGE_SHIFT;
           let page = state.pages[pIdx];
           if (!page) {
@@ -1097,6 +1185,169 @@ class FormulaEngineImpl implements FormulaEngine {
     const local = this.definedNames.get(`${sheetIdx}:${up}`);
     if (local) {return local.ast;}
     return this.definedNames.get(up)?.ast ?? null;
+  }
+
+  private resolveTableRef(
+    tableName: string | null,
+    spec: TableRefSpec,
+    currentSheet: number,
+    currentRow: number,
+    currentCol: number,
+  ): ResolvedRange | ErrorVal {
+    if (tableName !== null) {
+      const cached = this.tableRefCache.get(spec);
+      if (cached !== undefined) {
+        if (cached.kind === "static") {return cached.range;}
+        if (cached.kind === "thisRow") {
+          if (currentRow < cached.minR || currentRow > cached.maxR) {
+            return errVal("#VALUE!");
+          }
+          return {
+            sheetStart: cached.sheetIndex,
+            sheetEnd: cached.sheetIndex,
+            r0: currentRow,
+            c0: cached.c0,
+            r1: currentRow,
+            c1: cached.c1,
+          };
+        }
+        return cached.err;
+      }
+    }
+
+    let tbl: TableInfo | undefined;
+    if (tableName !== null) {
+      tbl = this.tablesByName.get(tableName.toLowerCase());
+      if (!tbl) {
+        const err = errVal("#NAME?");
+        this.tableRefCache.set(spec, { kind: "error", err });
+        return err;
+      }
+    } else {
+      const sheetTables = this.tablesBySheet.get(currentSheet);
+      if (sheetTables) {
+        for (const candidate of sheetTables) {
+          if (
+            currentRow >= candidate.r0 &&
+            currentRow <= candidate.r1 &&
+            currentCol >= candidate.c0 &&
+            currentCol <= candidate.c1
+          ) {
+            tbl = candidate;
+            break;
+          }
+        }
+      }
+      if (!tbl) {return errVal("#VALUE!");}
+    }
+
+    let c0 = tbl.c0;
+    let c1 = tbl.c1;
+    if (spec.colStart !== null) {
+      const colMap = this.tableColIndexCache.get(tbl);
+      const idx1 = colMap?.get(spec.colStart.toLowerCase());
+      if (idx1 === undefined) {
+        const err = errVal("#REF!");
+        if (tableName !== null) {this.tableRefCache.set(spec, { kind: "error", err });}
+        return err;
+      }
+      if (spec.colEnd !== null) {
+        const idx2 = colMap?.get(spec.colEnd.toLowerCase());
+        if (idx2 === undefined) {
+          const err = errVal("#REF!");
+          if (tableName !== null) {this.tableRefCache.set(spec, { kind: "error", err });}
+          return err;
+        }
+        c0 = tbl.c0 + Math.min(idx1, idx2);
+        c1 = tbl.c0 + Math.max(idx1, idx2);
+      } else {
+        c0 = tbl.c0 + idx1;
+        c1 = c0;
+      }
+    }
+
+    const dataR0 = tbl.r0 + tbl.headerRowCount;
+    const dataR1 = tbl.r1 - tbl.totalsRowCount;
+    let r0 = -1;
+    let r1 = -1;
+
+    const quals = spec.qualifiers;
+    if (quals.includes("#ALL")) {
+      r0 = tbl.r0;
+      r1 = tbl.r1;
+    } else if (quals.includes("#THIS ROW")) {
+      if (tableName !== null) {
+        this.tableRefCache.set(spec, {
+          kind: "thisRow",
+          sheetIndex: tbl.sheetIndex,
+          minR: tbl.r0,
+          maxR: tbl.r1,
+          c0,
+          c1,
+        });
+      }
+      if (currentRow < tbl.r0 || currentRow > tbl.r1) {
+        return errVal("#VALUE!");
+      }
+      return {
+        sheetStart: tbl.sheetIndex,
+        sheetEnd: tbl.sheetIndex,
+        r0: currentRow,
+        c0,
+        r1: currentRow,
+        c1,
+      };
+    } else {
+      const hasHeaders = quals.includes("#HEADERS");
+      const hasData = quals.includes("#DATA");
+      const hasTotals = quals.includes("#TOTALS");
+      if (hasHeaders) {
+        if (tbl.headerRowCount === 0) {
+          const err = errVal("#REF!");
+          if (tableName !== null) {this.tableRefCache.set(spec, { kind: "error", err });}
+          return err;
+        }
+        r0 = tbl.r0;
+        r1 = tbl.r0 + tbl.headerRowCount - 1;
+      }
+      if (hasData) {
+        if (dataR0 > dataR1) {
+          const err = errVal("#REF!");
+          if (tableName !== null) {this.tableRefCache.set(spec, { kind: "error", err });}
+          return err;
+        }
+        r0 = r0 === -1 ? dataR0 : Math.min(r0, dataR0);
+        r1 = r1 === -1 ? dataR1 : Math.max(r1, dataR1);
+      }
+      if (hasTotals) {
+        if (tbl.totalsRowCount === 0) {
+          const err = errVal("#REF!");
+          if (tableName !== null) {this.tableRefCache.set(spec, { kind: "error", err });}
+          return err;
+        }
+        const totR0 = tbl.r1 - tbl.totalsRowCount + 1;
+        r0 = r0 === -1 ? totR0 : Math.min(r0, totR0);
+        r1 = r1 === -1 ? tbl.r1 : Math.max(r1, tbl.r1);
+      }
+      if (r0 === -1 || r1 === -1) {
+        const err = errVal("#REF!");
+        if (tableName !== null) {this.tableRefCache.set(spec, { kind: "error", err });}
+        return err;
+      }
+    }
+
+    const range: ResolvedRange = {
+      sheetStart: tbl.sheetIndex,
+      sheetEnd: tbl.sheetIndex,
+      r0,
+      c0,
+      r1,
+      c1,
+    };
+    if (tableName !== null) {
+      this.tableRefCache.set(spec, { kind: "static", range });
+    }
+    return range;
   }
 
   private resolveDefinedNameKey(name: string, sheetIdx: number): string {
@@ -1273,6 +1524,8 @@ class FormulaEngineImpl implements FormulaEngine {
       }
 
       this.depCtx.currentSheet = node.sheet;
+      this.depCtx.currentRow = node.row;
+      this.depCtx.currentCol = node.col;
       collectDependenciesInto(node.ast, this.depCtx, this.depBuf, this.depStack, node.rowOffset);
       for (const dep of this.depBuf) {
         this.addDepEdge(u, dep.sheetStart, dep.sheetEnd, dep.r0, dep.c0, dep.r1, dep.c1, adjDeps);
@@ -1316,6 +1569,13 @@ class FormulaEngineImpl implements FormulaEngine {
     rArr[col] = val;
     if (row > sh.maxRow) {sh.maxRow = row;}
     if (col > sh.maxCol) {sh.maxCol = col;}
+    if (sh.hasLookupCache) {
+      sh.hasLookupCache = false;
+      this.lookupCacheBySheet.delete(sheet);
+      if (this.lastLookupS === sheet) {
+        this.lastLookupMap = null;
+      }
+    }
   }
 
   private clearNodeSpill(
@@ -1351,6 +1611,7 @@ class FormulaEngineImpl implements FormulaEngine {
     if (node.parseError || !node.ast) {return errVal("#VALUE!");}
 
     this.nodeEvalSteps = 0;
+    this.evalDepth = 0;
     this.activeRowOffset = node.rowOffset;
     const ast = node.ast;
     if (
@@ -1459,6 +1720,7 @@ class FormulaEngineImpl implements FormulaEngine {
         return Number.NaN;
       }
       case "unary": {
+        if (ast.op === "@") {return Number.NaN;}
         const v = this.evalNumFast(ast.arg, sheet, true);
         if (Number.isNaN(v)) {return Number.NaN;}
         const res = ast.op === "-" ? -v : v;
@@ -1552,11 +1814,9 @@ class FormulaEngineImpl implements FormulaEngine {
       this.evalDepth--;
       return errVal("#NUM!");
     }
-    try {
-      return this.evalASTInner(ast, sheet, row, col);
-    } finally {
-      this.evalDepth--;
-    }
+    const res = this.evalASTInner(ast, sheet, row, col);
+    this.evalDepth--;
+    return res;
   }
 
   private evalASTInner(ast: FormulaAST, sheet: number, row: number, col: number): FormulaValue {
@@ -1589,8 +1849,29 @@ class FormulaEngineImpl implements FormulaEngine {
           this.activeDefinedNames.delete(dnKey);
         }
       }
+      case "tableRef": {
+        const ref = this.resolveTableRef(ast.tableName, ast.spec, sheet, row, col);
+        if ("kind" in ref) {return ref;}
+        const rows = Math.max(0, ref.r1 - ref.r0 + 1);
+        const cols = Math.max(0, ref.c1 - ref.c0 + 1);
+        if (rows === 1 && cols === 1) {
+          return this.getScalar(ref.sheetStart, ref.r0, ref.c0);
+        }
+        if (rows * cols > MAX_ARRAY_CELLS) {return errVal("#NUM!");}
+        const items: Array<FormulaScalar> = new Array<FormulaScalar>(rows * cols);
+        let idx = 0;
+        for (let r = ref.r0; r <= ref.r1; r++) {
+          for (let c = ref.c0; c <= ref.c1; c++) {
+            items[idx++] = this.getScalar(ref.sheetStart, r, c);
+          }
+        }
+        return arrVal(rows, cols, items);
+      }
+      case "union": {
+        return errVal("#VALUE!");
+      }
       case "range": {
-        const ref = this.resolveRefNode(ast, sheet);
+        const ref = this.resolveRefNode(ast, sheet, row, col);
         if (!ref) {return errVal("#REF!");}
         if ("kind" in ref) {return ref;}
         const maxR = ref.r1 >= 1_000_000 ? Math.min(ref.r1, this.sheets[ref.sheetStart]?.maxRow ?? 0) : ref.r1;
@@ -1608,7 +1889,7 @@ class FormulaEngineImpl implements FormulaEngine {
         return arrVal(rows, cols, items);
       }
       case "spill": {
-        const ref = this.resolveRefNode(ast, sheet);
+        const ref = this.resolveRefNode(ast, sheet, row, col);
         if (!ref) {return errVal("#REF!");}
         if ("kind" in ref) {return ref;}
         const rows = Math.max(0, ref.r1 - ref.r0 + 1);
@@ -1639,6 +1920,38 @@ class FormulaEngineImpl implements FormulaEngine {
         return arrVal(rows, cols, items);
       }
       case "unary": {
+        if (ast.op === "@") {
+          const ref = this.resolveRefNode(ast.arg, sheet, row, col);
+          if (ref) {
+            if ("kind" in ref) {return ref;}
+            if (ref.r0 === ref.r1 && ref.c0 === ref.c1) {
+              return this.getScalar(ref.sheetStart, ref.r0, ref.c0);
+            }
+            if (ref.c0 === ref.c1) {
+              if (row >= ref.r0 && row <= ref.r1) {
+                return this.getScalar(ref.sheetStart, row, ref.c0);
+              }
+              return errVal("#VALUE!");
+            }
+            if (ref.r0 === ref.r1) {
+              if (col >= ref.c0 && col <= ref.c1) {
+                return this.getScalar(ref.sheetStart, ref.r0, col);
+              }
+              return errVal("#VALUE!");
+            }
+            if (row >= ref.r0 && row <= ref.r1 && col >= ref.c0 && col <= ref.c1) {
+              return this.getScalar(ref.sheetStart, row, col);
+            }
+            return errVal("#VALUE!");
+          }
+          const val = this.evalAST(ast.arg, sheet, row, col);
+          if (val.kind === "error") {return val;}
+          if (val.kind === "lambda") {return errVal("#VALUE!");}
+          if (val.kind === "array") {
+            return val.rows === 1 && val.cols === 1 ? (val.items[0] ?? EMPTY_VAL) : errVal("#VALUE!");
+          }
+          return val;
+        }
         const val = this.evalAST(ast.arg, sheet, row, col);
         if (val.kind === "lambda") {return errVal("#VALUE!");}
         if (val.kind === "array") {
@@ -1691,18 +2004,24 @@ class FormulaEngineImpl implements FormulaEngine {
         this.evalCtx.currentSheet = sheet;
         this.evalCtx.currentRow = row;
         this.evalCtx.currentCol = col;
-        try {
-          return evaluateFunctionCall(this.evalCtx, ast.fn, ast.args);
-        } finally {
-          this.evalCtx.currentSheet = prevS;
-          this.evalCtx.currentRow = prevR;
-          this.evalCtx.currentCol = prevC;
-        }
+        const res = evaluateFunctionCall(this.evalCtx, ast.fn, ast.args);
+        this.evalCtx.currentSheet = prevS;
+        this.evalCtx.currentRow = prevR;
+        this.evalCtx.currentCol = prevC;
+        return res;
       }
     }
   }
 
-  private resolveRefNode(ast: FormulaAST, sheet: number): ResolvedRange | ErrorVal | null {
+  private resolveRefNode(
+    ast: FormulaAST,
+    sheet: number,
+    row = this.evalCtx.currentRow,
+    col = this.evalCtx.currentCol,
+  ): ResolvedRange | ErrorVal | null {
+    if (ast.type === "tableRef") {
+      return this.resolveTableRef(ast.tableName, ast.spec, sheet, row, col);
+    }
     if (ast.type === "cell") {
       const sr = this.resolveSheetRefRange(sheet, ast.sheet);
       if (!sr) {return errVal("#REF!");}
@@ -1731,7 +2050,7 @@ class FormulaEngineImpl implements FormulaEngine {
       };
     }
     if (ast.type === "spill") {
-      const target = this.resolveRefNode(ast.target, sheet);
+      const target = this.resolveRefNode(ast.target, sheet, row, col);
       if (!target) {return errVal("#REF!");}
       if ("kind" in target) {return target;}
       const sh = this.sheets[target.sheetStart];
@@ -1765,14 +2084,14 @@ class FormulaEngineImpl implements FormulaEngine {
       if (this.activeDefinedNames.has(dnKey)) {return errVal("#REF!");}
       this.activeDefinedNames.add(dnKey);
       try {
-        return this.resolveRefNode(resolved, tgt);
+        return this.resolveRefNode(resolved, tgt, row, col);
       } finally {
         this.activeDefinedNames.delete(dnKey);
       }
     }
     if (ast.type === "binary" && ast.op === ":") {
-      const r1 = this.resolveRefNode(ast.left, sheet);
-      const r2 = this.resolveRefNode(ast.right, sheet);
+      const r1 = this.resolveRefNode(ast.left, sheet, row, col);
+      const r2 = this.resolveRefNode(ast.right, sheet, row, col);
       if (!r1 || !r2) {return null;}
       if ("kind" in r1) {return r1;}
       if ("kind" in r2) {return r2;}
@@ -1786,8 +2105,8 @@ class FormulaEngineImpl implements FormulaEngine {
       };
     }
     if (ast.type === "binary" && ast.op === " ") {
-      const r1 = this.resolveRefNode(ast.left, sheet);
-      const r2 = this.resolveRefNode(ast.right, sheet);
+      const r1 = this.resolveRefNode(ast.left, sheet, row, col);
+      const r2 = this.resolveRefNode(ast.right, sheet, row, col);
       if (!r1 || !r2) {return null;}
       if ("kind" in r1) {return r1;}
       if ("kind" in r2) {return r2;}
@@ -1817,7 +2136,7 @@ class FormulaEngineImpl implements FormulaEngine {
     col: number,
   ): FormulaValue {
     if (op === " ") {
-      const inter = this.resolveRefNode({ type: "binary", op: " ", left: leftAst, right: rightAst }, sheet);
+      const inter = this.resolveRefNode({ type: "binary", op: " ", left: leftAst, right: rightAst }, sheet, row, col);
       if (!inter) {return errVal("#VALUE!");}
       if ("kind" in inter) {return inter;}
       return this.getScalar(inter.sheetStart, inter.r0, inter.c0);
@@ -1981,8 +2300,6 @@ class FormulaEngineImpl implements FormulaEngine {
       }
 
       if (queue.length === 0) {break;}
-      this.lookupCacheBySheet.clear();
-      this.lastLookupMap = null;
       const nextChanges: Array<{ sheet: number; key: number }> = [];
       if (queue.length <= 512) {
         queue.sort((a, b) => this.topoRank[a]! - this.topoRank[b]!);
@@ -2001,7 +2318,13 @@ class FormulaEngineImpl implements FormulaEngine {
   }
 
   recalculate(): void {
-    this.lookupCacheBySheet.clear();
+    if (this.lookupCacheBySheet.size > 0) {
+      for (const sIdx of this.lookupCacheBySheet.keys()) {
+        const sh = this.sheets[sIdx];
+        if (sh) {sh.hasLookupCache = false;}
+      }
+      this.lookupCacheBySheet.clear();
+    }
     this.lastLookupMap = null;
     this.blockedSpillNodes.clear();
     const spilledChanged: Array<{ sheet: number; key: number }> = [];
@@ -2111,8 +2434,7 @@ class FormulaEngineImpl implements FormulaEngine {
     }
 
     // Data cell update -> O(dirty) incremental topological propagation!
-    this.lookupCacheBySheet.clear();
-    this.lastLookupMap = null;
+    // Per-sheet lookup cache invalidation happens automatically in setScalar().
     if (value instanceof Date) {sh.dateCells.add(key);}
     else {sh.dateCells.delete(key);}
 
@@ -2280,6 +2602,8 @@ class FormulaEngineImpl implements FormulaEngine {
       }
     } else {
       this.depCtx.currentSheet = node.sheet;
+      this.depCtx.currentRow = node.row;
+      this.depCtx.currentCol = node.col;
       collectDependenciesInto(node.ast, this.depCtx, this.depBuf, this.depStack, node.rowOffset);
       for (const d of this.depBuf) {targets.push(d);}
     }

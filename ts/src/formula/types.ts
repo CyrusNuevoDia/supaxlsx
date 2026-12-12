@@ -113,6 +113,14 @@ export type BinaryOp =
   | ":"
   | " ";
 
+export type TableRefQualifier = "#ALL" | "#DATA" | "#HEADERS" | "#TOTALS" | "#THIS ROW";
+
+export interface TableRefSpec {
+  readonly qualifiers: ReadonlyArray<TableRefQualifier>;
+  readonly colStart: string | null;
+  readonly colEnd: string | null;
+}
+
 export type FormulaAST =
   | { readonly type: "lit"; readonly val: FormulaScalar }
   | {
@@ -133,9 +141,11 @@ export type FormulaAST =
       readonly r1Delta?: number;
     }
   | { readonly type: "name"; readonly name: string; readonly sheet?: ParsedSheetRef }
-  | { readonly type: "unary"; readonly op: "+" | "-"; readonly arg: FormulaAST }
+  | { readonly type: "tableRef"; readonly tableName: string | null; readonly spec: TableRefSpec }
+  | { readonly type: "unary"; readonly op: "+" | "-" | "@"; readonly arg: FormulaAST }
   | { readonly type: "percent"; readonly arg: FormulaAST }
   | { readonly type: "spill"; readonly target: FormulaAST }
+  | { readonly type: "union"; readonly items: Array<FormulaAST> }
   | {
       readonly type: "binary";
       readonly op: BinaryOp;

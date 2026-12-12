@@ -1,3 +1,9 @@
+import { evalDateFunction } from "./fn-dates";
+import { evalFinanceFunction } from "./fn-finance";
+import { evalMathFunction } from "./fn-math";
+import { evalStatsFunction } from "./fn-stats";
+import { evalTextLookupFunction } from "./fn-text-lookup";
+import { evalRegexFunction } from "./regex";
 import {
   EMPTY_VAL,
   EXCEL_MAX_COLS,
@@ -38,6 +44,8 @@ export interface EvalContext {
   getUsedBounds: (sheet: number) => { maxRow: number; maxCol: number };
   getSheetName: (sheet: number) => string;
   getSheetIndex: (name: string) => number;
+  getSheetCount: () => number;
+  getCellFormula: (sheet: number, row: number, col: number) => string | null;
   pushScope: (scope: Map<string, FormulaValue>) => void;
   popScope: () => void;
   captureScope: () => Map<string, FormulaValue>;
@@ -195,6 +203,79 @@ export function scalarKeyForLookup(v: FormulaScalar): LookupKey | null {
   }
 }
 
+function hasWildcard(s: string): boolean {
+  for (let i = 0; i < s.length; i++) {
+    const ch = s.charCodeAt(i);
+    if (ch === 42 || ch === 63 || ch === 126) {return true;}
+  }
+  return false;
+}
+
+type ExternalFnHandler = (
+  ctx: EvalContext,
+  fnName: string,
+  args: ReadonlyArray<FormulaAST>,
+) => FormulaValue | null;
+
+const EXTERNAL_FN_DISPATCH: ReadonlyMap<string, ExternalFnHandler> = (() => {
+  const m = new Map<string, ExternalFnHandler>();
+  const reg = (names: ReadonlyArray<string>, fn: ExternalFnHandler) => {
+    for (const name of names) {m.set(name, fn);}
+  };
+  reg(
+    ["XNPV", "XIRR", "MIRR", "IPMT", "PPMT", "CUMIPMT", "CUMPRINC", "SLN", "SYD", "DB", "DDB", "EFFECT", "NOMINAL"],
+    evalFinanceFunction,
+  );
+  reg(
+    ["TODAY", "NOW", "TIMEVALUE", "DAYS360", "YEARFRAC", "ISOWEEKNUM", "WEEKNUM", "NETWORKDAYS.INTL", "WORKDAY.INTL"],
+    evalDateFunction,
+  );
+  reg(
+    [
+      "VAR", "VAR.S", "VARA", "STDEV", "STDEV.S", "STDEVA",
+      "VARP", "VAR.P", "VARPA", "STDEVP", "STDEV.P", "STDEVPA",
+      "AVEDEV", "DEVSQ", "RANK", "RANK.EQ", "RANK.AVG",
+      "PERCENTILE", "PERCENTILE.INC", "PERCENTILE.EXC",
+      "QUARTILE", "QUARTILE.INC", "QUARTILE.EXC",
+      "PERCENTRANK", "PERCENTRANK.INC", "PERCENTRANK.EXC",
+      "GEOMEAN", "HARMEAN", "TRIMMEAN", "MODE", "MODE.SNGL",
+      "CORREL", "PEARSON", "RSQ", "COVAR", "COVARIANCE.P", "COVARIANCE.S",
+      "SLOPE", "INTERCEPT", "STEYX", "FORECAST", "FORECAST.LINEAR",
+      "STANDARDIZE", "NORM.DIST", "NORMDIST", "NORM.S.DIST", "NORMSDIST",
+      "NORM.INV", "NORMINV", "NORM.S.INV", "NORMSINV",
+      "COMBIN", "COMBINA", "PERMUT", "PERMUTATIONA", "FACTDOUBLE",
+      "SKEW", "KURT", "FREQUENCY",
+    ],
+    evalStatsFunction,
+  );
+  reg(
+    [
+      "ASIN", "ACOS", "ATAN", "ATAN2", "SINH", "COSH", "TANH",
+      "ASINH", "ACOSH", "ATANH", "COT", "CSC", "SEC",
+      "GCD", "LCM", "EVEN", "ODD", "QUOTIENT",
+      "ISO.CEILING", "CEILING.PRECISE", "FLOOR.PRECISE",
+      "SUMX2MY2", "SUMX2PY2", "SUMXMY2", "SERIESSUM", "SQRTPI", "MULTINOMIAL",
+      "MMULT", "MDETERM", "MINVERSE", "AGGREGATE",
+      "BASE", "DECIMAL", "BIN2DEC", "DEC2BIN", "HEX2DEC", "DEC2HEX", "OCT2DEC", "DEC2OCT",
+      "ROMAN", "ARABIC", "DELTA", "GESTEP",
+      "BITAND", "BITOR", "BITXOR", "BITLSHIFT", "BITRSHIFT",
+      "RAND", "RANDBETWEEN",
+    ],
+    evalMathFunction,
+  );
+  reg(
+    [
+      "LOOKUP", "ADDRESS", "FORMULATEXT", "ISFORMULA", "SHEET", "SHEETS", "AREAS",
+      "HYPERLINK", "NUMBERVALUE", "FIXED", "DOLLAR", "UNICHAR", "UNICODE",
+      "VALUETOTEXT", "ARRAYTOTEXT", "ENCODEURL", "ISEVEN", "ISODD", "ISREF",
+      "WRAPROWS", "WRAPCOLS", "EXPAND", "PERCENTOF",
+    ],
+    evalTextLookupFunction,
+  );
+  reg(["REGEXTEST", "REGEXEXTRACT", "REGEXREPLACE"], evalRegexFunction);
+  return m;
+})();
+
 export function wildcardToRegExp(pattern: string): RegExp {
   let rx = "^";
   for (let i = 0; i < pattern.length; i++) {
@@ -253,7 +334,7 @@ function buildCriteriaPredicate(crit: FormulaScalar): (cell: FormulaScalar) => b
   const isNum = Number.isFinite(numValParsed);
   const isBool = trimmed.toUpperCase() === "TRUE" || trimmed.toUpperCase() === "FALSE";
   const critUpper = rest.toLowerCase();
-  const hasWild = op === "=" || op === "<>" ? /[*?~]/.test(rest) : false;
+  const hasWild = op === "=" || op === "<>" ? hasWildcard(rest) : false;
   const rx = hasWild ? wildcardToRegExp(rest) : null;
 
   return (cell) => {
@@ -292,7 +373,7 @@ function buildCriteriaPredicate(crit: FormulaScalar): (cell: FormulaScalar) => b
   };
 }
 
-function clampRange(ctx: EvalContext, ref: ResolvedRange): ResolvedRange {
+export function clampRange(ctx: EvalContext, ref: ResolvedRange): ResolvedRange {
   if (ref.r1 >= 1_000_000 || ref.c1 >= 16_000) {
     let ubR = ref.r0;
     let ubC = ref.c0;
@@ -314,7 +395,7 @@ function clampRange(ctx: EvalContext, ref: ResolvedRange): ResolvedRange {
 }
 
 /** Visit every scalar inside an argument AST (if range, ignores blanks/strings according to numeric aggregate rules). */
-function forEachArgScalar(
+export function forEachArgScalar(
   ctx: EvalContext,
   arg: FormulaAST,
   onVal: (val: FormulaScalar, fromRange: boolean) => ErrorVal | void,
@@ -361,7 +442,7 @@ function forEachArgScalar(
   return res ?? null;
 }
 
-function getMatrix(
+export function getMatrix(
   ctx: EvalContext,
   ast: FormulaAST,
 ): { rows: number; cols: number; get: (r: number, c: number) => FormulaScalar } | ErrorVal {
@@ -413,7 +494,7 @@ function pad2Digits(x: number): string {
   return String(x).padStart(2, "0");
 }
 
-function serialToYMD(serial: number, date1904: boolean): YMDParts {
+export function serialToYMD(serial: number, date1904: boolean): YMDParts {
   let dayInt = Math.floor(serial);
   let frac = serial - dayInt;
   if (frac < 0) {
@@ -447,7 +528,7 @@ function serialToYMD(serial: number, date1904: boolean): YMDParts {
   };
 }
 
-function ymdToSerial(year: number, month: number, day: number, date1904: boolean): number | ErrorVal {
+export function ymdToSerial(year: number, month: number, day: number, date1904: boolean): number | ErrorVal {
   const y = year >= 0 && year < 1900 ? year + 1900 : year;
   if (y < (date1904 ? 1904 : 1900) || y > 9999) {return errVal("#NUM!");}
   const dt = new Date(Date.UTC(y, month - 1, day));
@@ -462,7 +543,7 @@ function daysInMonth(year: number, month: number): number {
   return new Date(Date.UTC(year, month, 0)).getUTCDate();
 }
 
-function roundHalfAwayFromZero(val: number, digits: number): number {
+export function roundHalfAwayFromZero(val: number, digits: number): number {
   const d = Math.trunc(digits);
   if (d >= 0) {
     const factor = 10 ** d;
@@ -533,7 +614,7 @@ function isWeekend(serial: number, date1904: boolean): boolean {
   return dow === 0 || dow === 6;
 }
 
-function collectHolidaySet(ctx: EvalContext, ast?: FormulaAST): Set<number> | ErrorVal {
+export function collectHolidaySet(ctx: EvalContext, ast?: FormulaAST): Set<number> | ErrorVal {
   const set = new Set<number>();
   if (!ast) {return set;}
   const err = forEachArgScalar(ctx, ast, (v) => {
@@ -627,7 +708,7 @@ function matchCriteriaRanges(
   return null;
 }
 
-function evalNumArg(ctx: EvalContext, ast: FormulaAST | undefined, def?: number): number | ErrorVal {
+export function evalNumArg(ctx: EvalContext, ast: FormulaAST | undefined, def?: number): number | ErrorVal {
   if (!ast) {
     return def !== undefined ? def : errVal("#VALUE!");
   }
@@ -636,7 +717,7 @@ function evalNumArg(ctx: EvalContext, ast: FormulaAST | undefined, def?: number)
   return coerceToNumber(s);
 }
 
-function evalStrArg(ctx: EvalContext, ast: FormulaAST | undefined, def?: string): string | ErrorVal {
+export function evalStrArg(ctx: EvalContext, ast: FormulaAST | undefined, def?: string): string | ErrorVal {
   if (!ast) {
     return def !== undefined ? def : errVal("#VALUE!");
   }
@@ -1341,7 +1422,7 @@ export function evaluateFunctionCall(
       const matchType = Math.trunc(matchTypeNum);
 
       const ref0 = ctx.resolveRef(args[1]!);
-      if (ref0 && !("kind" in ref0) && matchType === 0 && !(needle.kind === "string" && /[*?~]/.test(needle.value))) {
+      if (ref0 && !("kind" in ref0) && matchType === 0 && !(needle.kind === "string" && hasWildcard(needle.value))) {
         const cr = clampRange(ctx, ref0);
         const rows = cr.r1 - cr.r0 + 1;
         const cols = cr.c1 - cr.c0 + 1;
@@ -1361,7 +1442,7 @@ export function evaluateFunctionCall(
       const getAt = (idx: number) => (m.rows === 1 ? m.get(0, idx) : m.get(idx, 0));
 
       if (matchType === 0) {
-        const rx = needle.kind === "string" && /[*?~]/.test(needle.value) ? wildcardToRegExp(needle.value) : null;
+        const rx = needle.kind === "string" && hasWildcard(needle.value) ? wildcardToRegExp(needle.value) : null;
         for (let i = 0; i < len; i++) {
           const cand = getAt(i);
           if (cand.kind === "empty" && needle.kind !== "empty") {continue;}
@@ -1442,7 +1523,7 @@ export function evaluateFunctionCall(
         const rows = cr.r1 - cr.r0 + 1;
         const cols = cr.c1 - cr.c0 + 1;
         if (lineIdx < 1 || lineIdx > (isH ? rows : cols)) {return errVal("#REF!");}
-        if (!approx && !(needle.kind === "string" && /[*?~]/.test(needle.value))) {
+        if (!approx && !(needle.kind === "string" && hasWildcard(needle.value))) {
           const key = scalarKeyForLookup(needle);
           if (key !== null) {
             const idxMap = isH
@@ -1465,7 +1546,7 @@ export function evaluateFunctionCall(
       const getRes = (k: number) => (isH ? m.get(lineIdx - 1, k) : m.get(k, lineIdx - 1));
 
       if (!approx) {
-        const rx = needle.kind === "string" && /[*?~]/.test(needle.value) ? wildcardToRegExp(needle.value) : null;
+        const rx = needle.kind === "string" && hasWildcard(needle.value) ? wildcardToRegExp(needle.value) : null;
         for (let k = 0; k < count; k++) {
           const cand = getKey(k);
           if (cand.kind === "empty" && needle.kind !== "empty") {continue;}
@@ -1501,7 +1582,7 @@ export function evaluateFunctionCall(
 
       const lRef0 = ctx.resolveRef(args[1]!);
       const rRef0 = ctx.resolveRef(args[2]!);
-      if (lRef0 && !("kind" in lRef0) && rRef0 && !("kind" in rRef0) && mMode === 0 && sMode === 1 && !(needle.kind === "string" && /[*?~]/.test(needle.value))) {
+      if (lRef0 && !("kind" in lRef0) && rRef0 && !("kind" in rRef0) && mMode === 0 && sMode === 1 && !(needle.kind === "string" && hasWildcard(needle.value))) {
         const lCr = clampRange(ctx, lRef0);
         const rCr = clampRange(ctx, rRef0);
         const lRows = lCr.r1 - lCr.r0 + 1;
@@ -1837,7 +1918,7 @@ export function evaluateFunctionCall(
         const pos = hay.indexOf(needle, sIdx - 1);
         return pos >= 0 ? numVal(pos + 1) : errVal("#VALUE!");
       }
-      if (/[*?~]/.test(needle)) {
+      if (hasWildcard(needle)) {
         const sub = hay.slice(sIdx - 1);
         const rx = new RegExp(wildcardToRegExp(needle).source.slice(1, -1), "i");
         const m = rx.exec(sub);
@@ -3023,12 +3104,15 @@ export function evaluateFunctionCall(
         : strVal(text.slice(splitAt + delim.length));
     }
 
-    default:
-      return errVal("#NAME?");
+    default: {
+      const handler = EXTERNAL_FN_DISPATCH.get(fnName);
+      if (handler === undefined) {return errVal("#NAME?");}
+      return handler(ctx, fnName, args) ?? errVal("#NAME?");
+    }
   }
 }
 
-function toArrayValue(
+export function toArrayValue(
   ctx: EvalContext,
   ast: FormulaAST,
   allowScalarError = false,
@@ -3084,7 +3168,7 @@ function scalarUniqueKey(s: FormulaScalar): string {
   }
 }
 
-function isOmittedEmpty(ast: FormulaAST): boolean {
+export function isOmittedEmpty(ast: FormulaAST): boolean {
   return ast.type === "lit" && ast.val.kind === "empty";
 }
 

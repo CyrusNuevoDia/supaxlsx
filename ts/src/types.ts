@@ -70,11 +70,25 @@ export interface DefinedNameInfo {
   localSheetId?: number;
 }
 
+export interface TableInfo {
+  name: string;
+  displayName?: string;
+  sheetIndex: number;
+  r0: number;
+  c0: number;
+  r1: number;
+  c1: number;
+  headerRowCount: number;
+  totalsRowCount: number;
+  columns: Array<string>;
+}
+
 export interface WorkbookInfo {
   date1904: boolean;
   sheets: Array<SheetMeta>;
   sheetNames: Array<string>;
   definedNames?: Array<DefinedNameInfo>;
+  tables?: Array<TableInfo>;
 }
 
 export interface MergeRange {
