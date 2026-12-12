@@ -29,7 +29,7 @@ function normalizeForCompare(v: unknown): unknown {
 }
 
 describe("Goal 2: Native Formula Evaluation Engine", () => {
-  test("200+ formula conformance parity against HyperFormula", () => {
+  test("450+ formula conformance parity against HyperFormula", () => {
     const corpus = JSON.parse(readFileSync(CORPUS_PATH, "utf8")) as CorpusJSON;
 
     // 1. Evaluate with supaxlsx (converting leading "=" cells to { formula, value: null })
@@ -65,7 +65,7 @@ describe("Goal 2: Native Formula Evaluation Engine", () => {
     const hfTestsSheet = hf.getSheetId("Tests")!;
 
     const testRows = supaWb.sheets.find((s) => s.name === "Tests")!.rows as Array<Array<unknown>>;
-    expect(testRows.length).toBeGreaterThanOrEqual(260);
+    expect(testRows.length).toBeGreaterThanOrEqual(450);
 
     // Formulas testing Excel syntax/functions where HF 3.1 lacks support or diverges from MS Excel
     const excelExpected = new Map<string, unknown>([
@@ -158,6 +158,90 @@ describe("Goal 2: Native Formula Evaluation Engine", () => {
       ["o365_percent_arr", 0.6],
       ["o365_err_type_calc", 14],
       ["o365_err_type_spill", 9],
+      // Expanded corpus: functions HF 3.1 lacks or diverges from MS Excel
+      ["fin_xirr", 0.373363],
+      ["fin_xirr_guess", 0.373363],
+      ["dt_isoweeknum_next", 1], // HF 3.1 bug: returns 53 for 2024-12-30; ISO 8601 & Excel return 1
+      ["stat_rank_desc", 5],
+      ["stat_rank_asc", 2],
+      ["stat_rank_eq_tie", 3],
+      ["stat_rank_avg_tie", 6],
+      ["stat_rank_avg_asc", 5.5],
+      ["stat_percentile", 4],
+      ["stat_percentile_inc", 8.5],
+      ["stat_percentile_exc", 9.5],
+      ["stat_percentile_exc_err", "#NUM!"],
+      ["stat_quartile", 4],
+      ["stat_quartile_inc", 8.5],
+      ["stat_quartile_exc", 9.5],
+      ["stat_quartile_exc_err", "#NUM!"],
+      ["stat_percentrank", 0.571],
+      ["stat_percentrank_inc", 0.5],
+      ["stat_percentrank_exc", 0.5555],
+      ["stat_trimmean", 6.333333],
+      ["stat_mode", 4],
+      ["stat_mode_sngl", 4],
+      ["stat_mode_na", "#N/A"],
+      ["stat_intercept", -0.59375],
+      ["stat_forecast", 16.59375],
+      ["stat_forecast_lin", 16.59375],
+      ["stat_normsdist", 0.908789],
+      ["stat_permut", 336],
+      ["stat_permutationa", 9],
+      ["stat_kurt", -1.410198],
+      ["stat_frequency", "1,5,2,0"],
+      ["mat_mdeterm_2x2", 10],
+      ["mat_mdeterm_3x3", 1],
+      ["mat_minverse_elem", -0.7],
+      ["mat_minverse_id2", 2],
+      ["mat_minverse_id3_diag", 1],
+      ["mat_minverse_id3_off", 0],
+      ["math_agg_avg_ign", 25],
+      ["math_agg_max_ign", 40],
+      ["math_agg_sum_ign", 100],
+      ["math_agg_large_ign", 30],
+      ["math_agg_small_ign", 20],
+      ["math_agg_sum_err", "#DIV/0!"],
+      ["eng_gestep_ge", 1],
+      ["eng_gestep_lt", 0],
+      ["eng_gestep_1arg", 0],
+      ["ref_lookup_3arg", 300],
+      ["ref_lookup_2arg", 25],
+      ["ref_address_sheet_sp", "'Q1 Sales'!$C$2"], // HF omits single quotes on sheet names with spaces
+      ["ref_sheets_3d", 2],
+      ["ref_areas_1", 1],
+      ["ref_areas_multi", 2],
+      ["txt_numbervalue_eu", 1234.56],
+      ["txt_numbervalue_pct", 0.25],
+      ["txt_fixed_commas", "1,234.57"],
+      ["txt_fixed_nocommas", "1234.6"],
+      ["txt_dollar_pos", "$1,234.57"],
+      ["txt_dollar_neg", "($1,234.50)"],
+      ["txt_valuetotext_0", "hello"],
+      ["txt_valuetotext_1", "\"hello\""],
+      ["txt_valuetotext_num", "42"],
+      ["txt_arraytotext_0", "1, 2, 3, 4"],
+      ["txt_arraytotext_1", "{1,\"a\";TRUE,4}"],
+      ["txt_encodeurl", "hello%20world%2Fa%26b%3D1"],
+      ["info_isodd_neg", true], // Excel truncates -5.9 -> -5 (odd); HF floors to -6
+      ["info_isref_t", true], // HF evaluates arg before ISREF sees it
+      ["o365_wraprows_pad", "5|0"],
+      ["o365_wraprows_na", 7],
+      ["o365_wrapcols_pad", "5|99"],
+      ["o365_expand_pad", 0],
+      ["o365_expand_na", 7],
+      ["o365_percentof", 0.254937],
+      ["o365_regextest_t", true],
+      ["o365_regextest_cs", false],
+      ["o365_regextest_ci", true],
+      ["o365_regexextract_m0", "12"],
+      ["o365_regexextract_m1", "12,34,56"],
+      ["o365_regexextract_m2", "2025:03:10"],
+      ["o365_regexextract_na", "#N/A"],
+      ["o365_regexreplace_all", "aX bX cX"],
+      ["o365_regexreplace_occ", "a1 bX c3"],
+      ["o365_regexreplace_neg", "a1 b2 cX"],
+      ["o365_regexreplace_ref", "Smith, John"],
     ]);
 
     for (let r = 1; r < testRows.length; r++) {
@@ -446,5 +530,258 @@ describe("Goal 2: Native Formula Evaluation Engine", () => {
     expect(precs.some((c) => c.sheetName === "Grid" && c.row === 1 && c.col === 0)).toBe(true);
     const deps = engine.getDependents("Grid", 1, 0);
     expect(deps).toEqual([{ sheet: 0, sheetName: "Grid", row: 1, col: 1 }]);
+  });
+
+  test("volatile functions: TODAY, NOW, RAND, RANDBETWEEN", () => {
+    const wb = workbook.evaluate([
+      {
+        name: "Volatile",
+        header: false,
+        data: [
+          [
+            { formula: "TODAY()", value: null },
+            { formula: "NOW()", value: null },
+            { formula: "TODAY()=INT(NOW())", value: null },
+            { formula: "RAND()", value: null },
+            { formula: "RANDBETWEEN(10, 20)", value: null },
+          ],
+        ],
+      },
+    ]);
+    const row = (wb.sheets[0]!.rows as Array<Array<unknown>>)[0]!;
+    const today = row[0] as number;
+    const now = row[1] as number;
+    const eqInt = row[2];
+    const rand = row[3] as number;
+    const randBetween = row[4] as number;
+
+    expect(typeof today).toBe("number");
+    expect(Number.isInteger(today)).toBe(true);
+    expect(today).toBeGreaterThan(45_000);
+    expect(typeof now).toBe("number");
+    expect(now).toBeGreaterThanOrEqual(today);
+    expect(now).toBeLessThan(today + 1);
+    expect(eqInt).toBe(true);
+    expect(typeof rand).toBe("number");
+    expect(rand).toBeGreaterThanOrEqual(0);
+    expect(rand).toBeLessThan(1);
+    expect(typeof randBetween).toBe("number");
+    expect(Number.isInteger(randBetween)).toBe(true);
+    expect(randBetween).toBeGreaterThanOrEqual(10);
+    expect(randBetween).toBeLessThanOrEqual(20);
+  });
+
+  test("implicit intersection operator @ (vertical, horizontal, and disjoint #VALUE!)", () => {
+    const wb = workbook.evaluate([
+      {
+        name: "Intersect",
+        header: false,
+        data: [
+          [10, null, 100, 200, 300],
+          [20, { formula: "@A1:A5", value: null }, null, { formula: "@C1:E1", value: null }, null],
+          [30, null, null, null, null],
+          [40, { formula: "@A1:A5*2", value: null }, null, null, null],
+          [50, null, null, null, null],
+          [null, null, null, null, null],
+          [null, null, null, null, null],
+          [null, { formula: "@A1:A5", value: null }, null, null, null],
+        ],
+      },
+    ]);
+    const rows = wb.sheets[0]!.rows as Array<Array<unknown>>;
+    expect(rows[1]![1]).toBe(20); // row 2 intersects A1:A5 -> A2
+    expect(rows[1]![3]).toBe(200); // col D intersects C1:E1 -> D1
+    expect(rows[3]![1]).toBe(80); // row 4 intersects A1:A5 -> A4*2
+    expect(normalizeForCompare(rows[7]![1])).toBe("#VALUE!"); // row 8 disjoint from A1:A5
+  });
+
+  test("Excel Table structured references in real .xlsx ZIP (xl/tables/table1.xml)", () => {
+    const crcTable = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let c = i;
+      for (let k = 0; k < 8; k++) {
+        c = (c & 1) === 1 ? (0xED_B8_83_20 ^ (c >>> 1)) : (c >>> 1);
+      }
+      crcTable[i] = c >>> 0;
+    }
+    const crc32 = (data: Uint8Array): number => {
+      let c = 0xFF_FF_FF_FF;
+      for (const byte of data) {
+        c = crcTable[(c ^ byte) & 0xFF]! ^ (c >>> 8);
+      }
+      return (c ^ 0xFF_FF_FF_FF) >>> 0;
+    };
+    const buildStoreZip = (entries: Array<[string, string]>): Uint8Array => {
+      const enc = new TextEncoder();
+      const localParts: Array<Uint8Array> = [];
+      const centralParts: Array<Uint8Array> = [];
+      let offset = 0;
+      for (const [name, content] of entries) {
+        const nameBytes = enc.encode(name);
+        const dataBytes = enc.encode(content);
+        const crc = crc32(dataBytes);
+
+        const local = new Uint8Array(30 + nameBytes.length + dataBytes.length);
+        const lv = new DataView(local.buffer);
+        lv.setUint32(0, 0x04_03_4B_50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint32(14, crc, true);
+        lv.setUint32(18, dataBytes.length, true);
+        lv.setUint32(22, dataBytes.length, true);
+        lv.setUint16(26, nameBytes.length, true);
+        local.set(nameBytes, 30);
+        local.set(dataBytes, 30 + nameBytes.length);
+        localParts.push(local);
+
+        const central = new Uint8Array(46 + nameBytes.length);
+        const cv = new DataView(central.buffer);
+        cv.setUint32(0, 0x02_01_4B_50, true);
+        cv.setUint16(4, 20, true);
+        cv.setUint16(6, 20, true);
+        cv.setUint32(16, crc, true);
+        cv.setUint32(20, dataBytes.length, true);
+        cv.setUint32(24, dataBytes.length, true);
+        cv.setUint16(28, nameBytes.length, true);
+        cv.setUint32(42, offset, true);
+        central.set(nameBytes, 46);
+        centralParts.push(central);
+
+        offset += local.length;
+      }
+      const centralSize = centralParts.reduce((s, p) => s + p.length, 0);
+      const eocd = new Uint8Array(22);
+      const ev = new DataView(eocd.buffer);
+      ev.setUint32(0, 0x06_05_4B_50, true);
+      ev.setUint16(8, entries.length, true);
+      ev.setUint16(10, entries.length, true);
+      ev.setUint32(12, centralSize, true);
+      ev.setUint32(16, offset, true);
+
+      const total = new Uint8Array(offset + centralSize + 22);
+      let pos = 0;
+      for (const p of localParts) {
+        total.set(p, pos);
+        pos += p.length;
+      }
+      for (const p of centralParts) {
+        total.set(p, pos);
+        pos += p.length;
+      }
+      total.set(eocd, pos);
+      return total;
+    };
+
+    const ct = "application/vnd.openxmlformats-";
+    const rt = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+    const relNs = "http://schemas.openxmlformats.org/package/2006/relationships";
+    const ssNs = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+
+    const xlsxBytes = buildStoreZip([
+      [
+        "[Content_Types].xml",
+        `<?xml version="1.0"?>`
+        + `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">`
+        + `<Default Extension="rels" ContentType="${ct}package.relationships+xml"/>`
+        + `<Default Extension="xml" ContentType="application/xml"/>`
+        + `<Override PartName="/xl/workbook.xml" ContentType="${ct}officedocument.spreadsheetml.sheet.main+xml"/>`
+        + `<Override PartName="/xl/worksheets/sheet1.xml" ContentType="${ct}officedocument.spreadsheetml.worksheet+xml"/>`
+        + `<Override PartName="/xl/tables/table1.xml" ContentType="${ct}officedocument.spreadsheetml.table+xml"/>`
+        + `</Types>`,
+      ],
+      [
+        "_rels/.rels",
+        `<?xml version="1.0"?><Relationships xmlns="${relNs}">`
+        + `<Relationship Id="rId1" Type="${rt}/officeDocument" Target="xl/workbook.xml"/>`
+        + `</Relationships>`,
+      ],
+      [
+        "xl/_rels/workbook.xml.rels",
+        `<?xml version="1.0"?><Relationships xmlns="${relNs}">`
+        + `<Relationship Id="rId1" Type="${rt}/worksheet" Target="worksheets/sheet1.xml"/>`
+        + `</Relationships>`,
+      ],
+      [
+        "xl/workbook.xml",
+        `<?xml version="1.0"?><workbook xmlns="${ssNs}" xmlns:r="${rt}">`
+        + `<sheets><sheet name="Sales" sheetId="1" r:id="rId1"/></sheets>`
+        + `</workbook>`,
+      ],
+      [
+        "xl/worksheets/_rels/sheet1.xml.rels",
+        `<?xml version="1.0"?><Relationships xmlns="${relNs}">`
+        + `<Relationship Id="rId1" Type="${rt}/table" Target="../tables/table1.xml"/>`
+        + `</Relationships>`,
+      ],
+      [
+        "xl/tables/table1.xml",
+        `<?xml version="1.0"?><table xmlns="${ssNs}" id="1" name="Table1" displayName="Table1" ref="A1:D5" headerRowCount="1" totalsRowCount="1">`
+        + `<tableColumns count="4">`
+        + `<tableColumn id="1" name="Item"/>`
+        + `<tableColumn id="2" name="Qty"/>`
+        + `<tableColumn id="3" name="Price"/>`
+        + `<tableColumn id="4" name="Total"/>`
+        + `</tableColumns></table>`,
+      ],
+      [
+        "xl/worksheets/sheet1.xml",
+        `<?xml version="1.0"?><worksheet xmlns="${ssNs}" xmlns:r="${rt}">`
+        + `<sheetData>`
+        + `<row r="1">`
+        + `<c r="A1" t="inlineStr"><is><t>Item</t></is></c>`
+        + `<c r="B1" t="inlineStr"><is><t>Qty</t></is></c>`
+        + `<c r="C1" t="inlineStr"><is><t>Price</t></is></c>`
+        + `<c r="D1" t="inlineStr"><is><t>Total</t></is></c>`
+        + `<c r="F1"><f>SUM(Table1[[#Data],[Total]])</f></c>`
+        + `</row>`
+        + `<row r="2">`
+        + `<c r="A2" t="inlineStr"><is><t>Apple</t></is></c>`
+        + `<c r="B2"><v>3</v></c>`
+        + `<c r="C2"><v>1.5</v></c>`
+        + `<c r="D2"><f>[@Qty]*[@Price]</f></c>`
+        + `<c r="F2"><f>Table1[[#Totals],[Total]]</f></c>`
+        + `</row>`
+        + `<row r="3">`
+        + `<c r="A3" t="inlineStr"><is><t>Banana</t></is></c>`
+        + `<c r="B3"><v>4</v></c>`
+        + `<c r="C3"><v>2</v></c>`
+        + `<c r="D3"><f>[@Qty]*[@Price]</f></c>`
+        + `<c r="E3"><f>Table1[[#This Row],[Qty]]</f></c>`
+        + `<c r="F3"><f>Table1[[#Headers],[Item]]</f></c>`
+        + `</row>`
+        + `<row r="4">`
+        + `<c r="A4" t="inlineStr"><is><t>Cherry</t></is></c>`
+        + `<c r="B4"><v>2</v></c>`
+        + `<c r="C4"><v>5</v></c>`
+        + `<c r="D4"><f>[@Qty]*[@Price]</f></c>`
+        + `<c r="F4"><f>SUM(Table1[[Qty]:[Price]])</f></c>`
+        + `</row>`
+        + `<row r="5">`
+        + `<c r="A5" t="inlineStr"><is><t>Total</t></is></c>`
+        + `<c r="D5"><f>SUM(Table1[Total])</f></c>`
+        + `<c r="F5"><f>INDEX(Table1[Item], 2)</f></c>`
+        + `</row>`
+        + `</sheetData>`
+        + `<tableParts count="1"><tablePart r:id="rId1"/></tableParts>`
+        + `</worksheet>`,
+      ],
+    ]);
+
+    const engine = createFormulaEngine(xlsxBytes);
+    expect(engine.getCell("Sales", 1, 3)).toBeCloseTo(4.5, 8); // D2: [@Qty]*[@Price]
+    expect(engine.getCell("Sales", 2, 3)).toBeCloseTo(8, 8); // D3
+    expect(engine.getCell("Sales", 3, 3)).toBeCloseTo(10, 8); // D4
+    expect(engine.getCell("Sales", 4, 3)).toBeCloseTo(22.5, 8); // D5: SUM(Table1[Total])
+    expect(engine.getCell("Sales", 0, 5)).toBeCloseTo(22.5, 8); // F1: SUM(Table1[[#Data],[Total]])
+    expect(engine.getCell("Sales", 1, 5)).toBeCloseTo(22.5, 8); // F2: Table1[[#Totals],[Total]]
+    expect(engine.getCell("Sales", 2, 5)).toBe("Item"); // F3: Table1[[#Headers],[Item]]
+    expect(engine.getCell("Sales", 3, 5)).toBeCloseTo(17.5, 8); // F4: SUM(Table1[[Qty]:[Price]])
+    expect(engine.getCell("Sales", 4, 5)).toBe("Banana"); // F5: INDEX(Table1[Item], 2)
+    expect(engine.getCell("Sales", 2, 4)).toBe(4); // E3: Table1[[#This Row],[Qty]]
+
+    // Also verify parse(..., { evaluate: true }) evaluates structured references cleanly
+    const parsed = parse(xlsxBytes, { sheet: "Sales", evaluate: true, header: false }) as Array<Array<unknown>>;
+    expect(parsed[1]![3]).toBeCloseTo(4.5, 8);
+    expect(parsed[4]![3]).toBeCloseTo(22.5, 8);
+    expect(parsed[4]![5]).toBe("Banana");
   });
 });

@@ -1,297 +1,2450 @@
 {
   "sheets": {
     "Data": [
-      ["key", "val", "cat", "dt", "flag", "txt"],
-      ["alpha", 10, "A", 45361, true, "  Hello   World  "],
-      ["beta", 25.5, "B", 45392, false, "foo-BAR-baz"],
-      ["gamma", -4, "A", 45422, true, "Alpha Beta"],
-      ["delta", 0, "C", 45453, null, "Ab\u0007c"],
-      ["epsilon", 100.25, "B", 45484, true, "a_b_c"],
-      ["zeta", 7.5, "A", 45515, false, "Test*Match?Here"]
+      [
+        "key",
+        "val",
+        "cat",
+        "dt",
+        "flag",
+        "txt"
+      ],
+      [
+        "alpha",
+        10,
+        "A",
+        45361,
+        true,
+        "  Hello   World  "
+      ],
+      [
+        "beta",
+        25.5,
+        "B",
+        45392,
+        false,
+        "foo-BAR-baz"
+      ],
+      [
+        "gamma",
+        -4,
+        "A",
+        45422,
+        true,
+        "Alpha Beta"
+      ],
+      [
+        "delta",
+        0,
+        "C",
+        45453,
+        null,
+        "Ab\u0007c"
+      ],
+      [
+        "epsilon",
+        100.25,
+        "B",
+        45484,
+        true,
+        "a_b_c"
+      ],
+      [
+        "zeta",
+        7.5,
+        "A",
+        45515,
+        false,
+        "Test*Match?Here"
+      ]
     ],
     "Extra": [
-      ["n", "cf"],
-      [5, -1000],
-      [15, 300],
-      [25, 420],
-      [35, 680]
+      [
+        "n",
+        "cf"
+      ],
+      [
+        5,
+        -1000
+      ],
+      [
+        15,
+        300
+      ],
+      [
+        25,
+        420
+      ],
+      [
+        35,
+        680
+      ]
     ],
     "Extra2": [
-      ["n", "cf"],
-      [10, -500],
-      [20, 200]
+      [
+        "n",
+        "cf"
+      ],
+      [
+        10,
+        -500
+      ],
+      [
+        20,
+        200
+      ]
     ],
     "Tests": [
-      ["id", "expr"],
-      ["prec_neg_pow", "=-2^2"],
-      ["prec_neg_pow2", "=-3^2+1"],
-      ["prec_pow_left", "=2^3^2"],
-      ["prec_pct", "=50%+0.25"],
-      ["prec_pct2", "=200%*15%"],
-      ["prec_arith", "=2+3*4-6/2^2"],
-      ["prec_parens", "=(2+3)*(4-1)/5"],
-      ["prec_concat_cmp", "=\"ab\"&\"cd\"=\"ABCD\""],
-      ["prec_concat_num", "=\"v=\"&10+5"],
-      ["cmp_eq_str", "=\"hello\"=\"HELLO\""],
-      ["cmp_ne_str", "=\"hello\"<>\"world\""],
-      ["cmp_gt_num", "=10>2.5"],
-      ["cmp_le_num", "=5<=5"],
-      ["cmp_type_order", "=AND(1<\"a\", \"z\"<TRUE, FALSE<TRUE)"],
-      ["cmp_blank_num", "=Data!E5=0"],
-      ["cmp_blank_str", "=Data!E5=\"\""],
-      ["str_escape", "=\"he said \"\"hi\"\"\""],
-      ["div_zero", "=1/0"],
-      ["err_na_lit", "=#N/A"],
-      ["err_prop_add", "=10+#DIV/0!"],
-      ["err_prop_concat", "=\"x\"&#VALUE!"],
-      ["coerce_add_numstr", "=\"12\"+8"],
-      ["coerce_mul_bool", "=TRUE*5+FALSE*3"],
-      ["coerce_blank_add", "=Data!E5+7"],
-      ["short_circuit_if", "=IF(TRUE, 42, 1/0)"],
-      ["short_circuit_if_false", "=IF(FALSE, 1/0, 99)"],
-      ["short_circuit_iferror", "=IFERROR(1/0, 99)"],
-      ["short_circuit_iferror_ok", "=IFERROR(10/2, 99)"],
-      ["short_circuit_ifna", "=IFNA(VLOOKUP(\"missing\", Data!A2:B7, 2, FALSE), -1)"],
-      ["short_circuit_ifna_non_na", "=IFERROR(IFNA(1/0, -1), -2)"],
-      ["ifs_test", "=IFS(Data!B2>100, \"big\", Data!B2>=10, \"ok\", TRUE, \"small\")"],
-      ["ifs_fallthrough_err", "=IFS(FALSE, 1, FALSE, 2)"],
-      ["switch_test", "=SWITCH(\"B\", \"A\", 1, \"B\", 20, 99)"],
-      ["switch_default", "=SWITCH(5, 1, \"one\", 2, \"two\", \"other\")"],
-      ["switch_na", "=SWITCH(5, 1, \"one\", 2, \"two\")"],
-      ["logic_and", "=AND(TRUE, 5>2, Data!E2)"],
-      ["logic_and_false", "=AND(TRUE, 5<2, Data!E2)"],
-      ["logic_or", "=OR(FALSE, 1=2, Data!E3, Data!B2>5)"],
-      ["logic_or_false", "=OR(FALSE, 1=2, Data!E3)"],
-      ["logic_not", "=NOT(FALSE)"],
-      ["logic_not_num", "=NOT(0)"],
-      ["logic_xor", "=XOR(TRUE, FALSE, TRUE)"],
-      ["logic_xor_odd", "=XOR(TRUE, FALSE, FALSE)"],
-      ["logic_true_fn", "=TRUE()"],
-      ["logic_false_fn", "=FALSE()"],
-      ["math_sum", "=SUM(Data!B2:B7)"],
-      ["math_sum_multi", "=SUM(1, Data!B2:B4, 100)"],
-      ["math_sum_empty", "=SUM(Data!E5)"],
-      ["math_sumsq", "=SUMSQ(1, 2, 3)"],
-      ["math_product", "=PRODUCT(2, 3, 4)"],
-      ["math_product_range", "=PRODUCT(Extra!A2:A4)"],
-      ["math_avg", "=AVERAGE(Data!B2:B7)"],
-      ["math_avg_args", "=AVERAGE(10, 20, 30)"],
-      ["math_count", "=COUNT(Data!B2:E7)"],
-      ["math_count_args", "=COUNT(1, \"x\", TRUE, 2.5)"],
-      ["math_counta", "=COUNTA(Data!A2:F7)"],
-      ["math_countblank", "=COUNTBLANK(Data!E2:E7)"],
-      ["math_min", "=MIN(Data!B2:B7)"],
-      ["math_max", "=MAX(Data!B2:B7)"],
-      ["math_median", "=MEDIAN(Data!B2:B7)"],
-      ["math_median_odd", "=MEDIAN(10, 2, 30)"],
-      ["math_large", "=LARGE(Data!B2:B7, 2)"],
-      ["math_small", "=SMALL(Data!B2:B7, 2)"],
-      ["math_sumif_gt", "=SUMIF(Data!B2:B7, \">10\")"],
-      ["math_sumif_le", "=SUMIF(Data!B2:B7, \"<=10\")"],
-      ["math_sumif_cat", "=SUMIF(Data!C2:C7, \"A\", Data!B2:B7)"],
-      ["math_sumif_wild", "=SUMIF(Data!A2:A7, \"*ta\", Data!B2:B7)"],
-      ["math_sumifs", "=SUMIFS(Data!B2:B7, Data!C2:C7, \"A\", Data!E2:E7, TRUE)"],
-      ["math_sumifs_multi", "=SUMIFS(Data!B2:B7, Data!C2:C7, \"B\", Data!B2:B7, \">=25\")"],
-      ["math_countif_wild", "=COUNTIF(Data!A2:A7, \"*eta\")"],
-      ["math_countif_qmark", "=COUNTIF(Data!A2:A7, \"?eta\")"],
-      ["math_countif_esc", "=COUNTIF(Data!F2:F7, \"*Match~?*\")"],
-      ["math_countif_esc_star", "=COUNTIF(Data!F2:F7, \"*Test~**\")"],
-      ["math_countifs", "=COUNTIFS(Data!C2:C7, \"B\", Data!B2:B7, \">20\")"],
-      ["math_avgif", "=AVERAGEIF(Data!C2:C7, \"A\", Data!B2:B7)"],
-      ["math_avgifs", "=AVERAGEIFS(Data!B2:B7, Data!C2:C7, \"A\", Data!B2:B7, \">0\")"],
-      ["math_minifs", "=MINIFS(Data!B2:B7, Data!C2:C7, \"A\")"],
-      ["math_maxifs", "=MAXIFS(Data!B2:B7, Data!C2:C7, \"A\")"],
-      ["math_sumprod", "=SUMPRODUCT(Data!B2:B4, Extra!A2:A4)"],
-      ["math_sumprod_bool", "=SUMPRODUCT((Data!C2:C7=\"A\")*Data!B2:B7)"],
-      ["math_subtotal_sum", "=SUBTOTAL(9, Data!B2:B7)"],
-      ["math_subtotal_avg", "=SUBTOTAL(1, Data!B2:B7)"],
-      ["math_subtotal_cnt", "=SUBTOTAL(2, Data!B2:B7)"],
-      ["math_subtotal_max", "=SUBTOTAL(4, Data!B2:B7)"],
-      ["math_round", "=ROUND(2.555, 2)"],
-      ["math_round_neg_digits", "=ROUND(1234, -2)"],
-      ["math_round_neg", "=ROUND(-2.5, 0)"],
-      ["math_roundup", "=ROUNDUP(3.141, 2)"],
-      ["math_roundup_neg", "=ROUNDUP(-3.141, 1)"],
-      ["math_rounddown", "=ROUNDDOWN(3.999, 2)"],
-      ["math_rounddown_neg", "=ROUNDDOWN(-3.999, 1)"],
-      ["math_mround", "=MROUND(14, 5)"],
-      ["math_mround_neg", "=MROUND(-14, -5)"],
-      ["math_ceiling", "=CEILING(4.1, 2)"],
-      ["math_ceiling_neg", "=CEILING(-4.1, -2)"],
-      ["math_floor_pos", "=FLOOR(4.9, 2)"],
-      ["math_floor", "=FLOOR(-4.1, -2)"],
-      ["math_int_pos", "=INT(3.9)"],
-      ["math_int", "=INT(-3.2)"],
-      ["math_trunc", "=TRUNC(-3.9)"],
-      ["math_trunc_digits", "=TRUNC(12.345, 2)"],
-      ["math_abs", "=ABS(-42.5)"],
-      ["math_sign", "=SIGN(-99)"],
-      ["math_sign_zero", "=SIGN(0)"],
-      ["math_mod_pos", "=MOD(17, 5)"],
-      ["math_mod", "=MOD(-10, 3)"],
-      ["math_power", "=POWER(2, 10)"],
-      ["math_sqrt", "=SQRT(144)"],
-      ["math_sqrt_neg", "=SQRT(-1)"],
-      ["math_ln", "=LN(EXP(2))"],
-      ["math_log10", "=LOG10(1000)"],
-      ["math_log", "=LOG(8, 2)"],
-      ["math_exp", "=ROUND(EXP(1), 6)"],
-      ["math_pi", "=ROUND(PI(), 6)"],
-      ["math_trig", "=ROUND(SIN(PI()/6)+COS(0)+TAN(PI()/4), 6)"],
-      ["lookup_v_exact", "=VLOOKUP(\"gamma\", Data!A2:D7, 2, FALSE)"],
-      ["lookup_v_case", "=VLOOKUP(\"ALPHA\", Data!A2:B7, 2, FALSE)"],
-      ["lookup_v_approx", "=VLOOKUP(18, Extra!A2:B5, 2, TRUE)"],
-      ["lookup_v_missing", "=VLOOKUP(\"nope\", Data!A2:B7, 2, FALSE)"],
-      ["lookup_h_exact", "=HLOOKUP(\"cat\", Data!A1:F4, 3, FALSE)"],
-      ["lookup_x", "=XLOOKUP(\"epsilon\", Data!A2:A7, Data!C2:C7, \"none\")"],
-      ["lookup_x_missing", "=XLOOKUP(\"nope\", Data!A2:A7, Data!C2:C7, \"fallback\")"],
-      ["lookup_x_rev", "=XLOOKUP(\"A\", Data!C2:C7, Data!A2:A7, \"?\", 0, -1)"],
-      ["lookup_index_match", "=INDEX(Data!B2:B7, MATCH(\"beta\", Data!A2:A7, 0))"],
-      ["lookup_index_2d", "=INDEX(Data!A2:F7, 3, 2)"],
-      ["lookup_match_le", "=MATCH(20, Extra!A2:A5, 1)"],
-      ["lookup_xmatch", "=XMATCH(\"eps*\", Data!A2:A7, 2)"],
-      ["lookup_choose", "=CHOOSE(2, \"one\", \"two\", \"three\")"],
-      ["lookup_choose_calc", "=CHOOSE(1+2, 10, 20, 30)"],
-      ["lookup_offset", "=SUM(OFFSET(Data!B2, 1, 0, 3, 1))"],
-      ["lookup_offset_cell", "=OFFSET(Data!A2, 2, 1)"],
-      ["lookup_indirect", "=INDIRECT(\"Data!B2\")+INDIRECT(\"Extra!A3\")"],
-      ["lookup_row_col", "=ROW(Data!C5)*100+COLUMN(Data!C5)"],
-      ["lookup_rows_cols", "=ROWS(Data!A2:C7)*10+COLUMNS(Data!A2:C7)"],
-      ["lookup_transpose", "=INDEX(TRANSPOSE(Extra!A2:B3), 2, 2)"],
-      ["txt_concat", "=CONCAT(\"Hi\", \" \", Data!A2)"],
-      ["txt_concatenate", "=CONCATENATE(\"A\", 1, TRUE)"],
-      ["txt_join", "=TEXTJOIN(\"-\", TRUE, \"a\", \"\", \"b\", \"c\")"],
-      ["txt_join_keep_empty", "=TEXTJOIN(\",\", FALSE, \"a\", \"\", \"b\")"],
-      ["txt_left_right", "=LEFT(\"ABCDEF\", 2)&RIGHT(\"ABCDEF\", 2)"],
-      ["txt_left_default", "=LEFT(\"Hello\")"],
-      ["txt_mid", "=MID(\"HelloWorld\", 6, 5)"],
-      ["txt_mid_past", "=MID(\"abc\", 10, 2)"],
-      ["txt_len", "=LEN(\"🚀abc\")"],
-      ["txt_trim", "=TRIM(Data!F2)"],
-      ["txt_upper_lower", "=UPPER(\"Abc\")&\":\"&LOWER(\"AbC\")"],
-      ["txt_proper", "=PROPER(\"hELLO wORLD\")"],
-      ["txt_proper_sep", "=PROPER(\"foo-bar_baz\")"],
-      ["txt_find", "=FIND(\"BAR\", Data!F3)"],
-      ["txt_find_start", "=FIND(\"a\", \"banana\", 3)"],
-      ["txt_find_err", "=FIND(\"BAR\", \"bar\")"],
-      ["txt_search", "=SEARCH(\"bar\", Data!F3)"],
-      ["txt_search_wild", "=SEARCH(\"b?r\", Data!F3)"],
-      ["txt_sub", "=SUBSTITUTE(\"a-b-a-b\", \"a\", \"X\", 2)"],
-      ["txt_sub_all", "=SUBSTITUTE(\"aba\", \"a\", \"Z\")"],
-      ["txt_replace", "=REPLACE(\"abcdefgh\", 3, 2, \"ZZZ\")"],
-      ["txt_value", "=VALUE(\"1,234.50\")+1"],
-      ["txt_value_pct", "=VALUE(\"25%\")"],
-      ["txt_text_num", "=TEXT(1234.5, \"#,##0.00\")"],
-      ["txt_text_pct", "=TEXT(0.125, \"0.0%\")"],
-      ["txt_exact", "=EXACT(\"abc\", \"ABC\")"],
-      ["txt_exact_true", "=EXACT(\"Abc\", \"Abc\")"],
-      ["txt_rept", "=REPT(\"ab\", 3)"],
-      ["txt_char_code", "=CHAR(CODE(\"A\")+1)"],
-      ["txt_clean", "=CLEAN(Data!F5)"],
-      ["txt_t_n", "=T(123)&\"|\"&N(TRUE)"],
-      ["txt_t_str", "=T(\"keep\")"],
-      ["dt_date", "=DATE(2025, 3, 10)"],
-      ["dt_date_rollover", "=DATE(2025, 13, 5)"],
-      ["dt_datevalue", "=DATEVALUE(\"2025-03-10\")"],
-      ["dt_time", "=HOUR(TIME(14, 30, 45))*10000+MINUTE(TIME(14, 30, 45))*100+SECOND(TIME(14, 30, 45))"],
-      ["dt_time_frac", "=ROUND(TIME(6, 0, 0), 4)"],
-      ["dt_ymd", "=YEAR(Data!D2)*10000+MONTH(Data!D2)*100+DAY(Data!D2)"],
-      ["dt_weekday", "=WEEKDAY(DATE(2025, 3, 10), 2)"],
-      ["dt_weekday_1", "=WEEKDAY(DATE(2025, 3, 9), 1)"],
-      ["dt_eomonth", "=DAY(EOMONTH(DATE(2024, 2, 10), 0))"],
-      ["dt_eomonth_next", "=MONTH(EOMONTH(DATE(2025, 1, 15), 2))"],
-      ["dt_edate", "=MONTH(EDATE(DATE(2025, 1, 31), 1))"],
-      ["dt_edate_neg", "=YEAR(EDATE(DATE(2025, 2, 15), -3))*100+MONTH(EDATE(DATE(2025, 2, 15), -3))"],
-      ["dt_datedif", "=DATEDIF(DATE(2020, 1, 15), DATE(2025, 4, 20), \"M\")"],
-      ["dt_datedif_d", "=DATEDIF(DATE(2025, 3, 1), DATE(2025, 3, 10), \"D\")"],
-      ["dt_days", "=DAYS(DATE(2025, 3, 10), DATE(2025, 3, 1))"],
-      ["dt_networkdays", "=NETWORKDAYS(DATE(2025, 3, 3), DATE(2025, 3, 14))"],
-      ["dt_workday", "=DAY(WORKDAY(DATE(2025, 3, 7), 1))"],
-      ["info_checks", "=CONCAT(ISBLANK(Data!E5), ISNUMBER(Data!B2), ISTEXT(Data!A2), ISLOGICAL(Data!E2), ISERR(1/0), ISNA(NA()), ISERROR(NA()), ISNONTEXT(Data!B2))"],
-      ["info_isblank_false", "=ISBLANK(Data!A2)"],
-      ["info_isnontext_str", "=ISNONTEXT(\"abc\")"],
-      ["info_iserr_na", "=ISERR(NA())"],
-      ["info_type_num", "=TYPE(42)"],
-      ["info_type_err", "=TYPE(\"hi\")*10+ERROR.TYPE(#DIV/0!)"],
-      ["info_type_bool", "=TYPE(TRUE())"],
-      ["info_err_na", "=ERROR.TYPE(NA())"],
-      ["info_na_fn", "=ISNA(NA())"],
-      ["fin_pmt", "=ROUND(PMT(0.06/12, 360, -200000), 4)"],
-      ["fin_pmt_type1", "=ROUND(PMT(0.06/12, 360, -200000, 0, 1), 4)"],
-      ["fin_pv", "=ROUND(PV(0.05, 10, -1000), 4)"],
-      ["fin_pv_zero", "=PV(0, 10, -100, 0)"],
-      ["fin_fv", "=ROUND(FV(0.05, 10, -1000, -5000), 4)"],
-      ["fin_npv", "=ROUND(NPV(0.1, 300, 420, 680), 4)"],
-      ["fin_irr", "=ROUND(IRR(Extra!B2:B5), 6)"],
-      ["fin_rate", "=ROUND(RATE(12, -100, 1000), 6)"],
-      ["fin_nper", "=ROUND(NPER(0.01, -100, 1000), 6)"],
-      ["fin_nper_zero", "=NPER(0, -100, 1000)"],
-      ["sheet_3d_sum_text", "=SUM(Extra2:Tests!A1:A1)"],
-      ["sheet_3d_sum_num", "=SUM(Extra:Extra2!A2:A3)"],
-      ["nested_combo1", "=IF(SUMIFS(Data!B2:B7, Data!C2:C7, \"A\")>10, UPPER(TRIM(Data!F2)), \"LOW\")"],
-      ["nested_combo2", "=ROUND(AVERAGEIF(Data!C2:C7, \"B\", Data!B2:B7)*POWER(2, 3), 2)"],
-      ["nested_combo3", "=TEXTJOIN(\"|\", TRUE, LEFT(VLOOKUP(\"beta\", Data!A2:F7, 6, FALSE), 3), RIGHT(Data!A6, 3))"],
-      ["nested_combo4", "=IFERROR(INDEX(Data!B2:B7, MATCH(MAX(Data!B2:B7), Data!B2:B7, 0)), 0)"],
-      ["o365_let_basic", "=LET(x, 10, y, x*3, x+y)"],
-      ["o365_let_shadow", "=LET(a, 5, b, LET(a, 20, a+1), a+b)"],
-      ["o365_lambda_direct", "=LAMBDA(x, y, x*x + y*y)(3, 4)"],
-      ["o365_lambda_let", "=LET(sq, LAMBDA(x, x*x), sq(9))"],
-      ["o365_lambda_curry", "=LET(mk, LAMBDA(k, LAMBDA(x, k*x+1)), triple, mk(3), triple(10))"],
-      ["o365_lambda_omitted", "=LAMBDA(x, y, IF(ISOMITTED(y), x*10, x+y))(4)"],
-      ["o365_lambda_not_omitted", "=LAMBDA(x, y, IF(ISOMITTED(y), x*10, x+y))(4, 7)"],
-      ["o365_lambda_uninvoked", "=LAMBDA(x, x+1)"],
-      ["o365_map_single", "=SUM(MAP(SEQUENCE(4,1,1,1), LAMBDA(x, x*x)))"],
-      ["o365_map_two", "=TEXTJOIN(\",\", TRUE, MAP({1,2,3}, {10,20,30}, LAMBDA(a, b, a+b)))"],
-      ["o365_reduce_init", "=REDUCE(100, SEQUENCE(4,1,1,1), LAMBDA(acc, v, acc+v))"],
-      ["o365_reduce_prod", "=REDUCE(1, Extra!A2:A4, LAMBDA(acc, v, acc*v))"],
-      ["o365_scan", "=TEXTJOIN(\"-\", TRUE, SCAN(0, {1,2,3,4}, LAMBDA(a, b, a+b)))"],
-      ["o365_byrow", "=TEXTJOIN(\"|\", TRUE, BYROW({1,2;3,4;5,6}, LAMBDA(r, SUM(r))))"],
-      ["o365_bycol", "=TEXTJOIN(\"|\", TRUE, BYCOL({1,2;3,4;5,6}, LAMBDA(c, MAX(c))))"],
-      ["o365_makearray", "=INDEX(MAKEARRAY(3, 3, LAMBDA(r, c, r*10+c)), 2, 3)"],
-      ["o365_sequence_sum", "=SUM(SEQUENCE(3, 4, 2, 3))"],
-      ["o365_sequence_idx", "=INDEX(SEQUENCE(4, 3, 10, 5), 3, 2)"],
-      ["o365_sequence_err", "=SEQUENCE(0, 2)"],
-      ["o365_filter_rows", "=TEXTJOIN(\",\", TRUE, CHOOSECOLS(FILTER(Data!A2:C7, Data!C2:C7=\"A\"), 1))"],
-      ["o365_filter_num", "=SUM(FILTER(Data!B2:B7, Data!B2:B7>10))"],
-      ["o365_filter_empty_fb", "=FILTER(Data!A2:A7, Data!B2:B7>999, \"none\")"],
-      ["o365_filter_empty_err", "=FILTER(Data!A2:A7, Data!B2:B7>999)"],
-      ["o365_sort_asc", "=TEXTJOIN(\",\", TRUE, CHOOSECOLS(SORT(Data!A2:B7, 2, 1), 1))"],
-      ["o365_sort_desc", "=INDEX(SORT(Data!B2:B7, 1, -1), 1, 1)"],
-      ["o365_sort_bycol", "=TEXTJOIN(\",\", TRUE, SORT({30,10,20}, 1, 1, TRUE))"],
-      ["o365_sortby", "=TEXTJOIN(\",\", TRUE, SORTBY(Data!A2:A7, Data!C2:C7, 1, Data!B2:B7, -1))"],
-      ["o365_unique", "=TEXTJOIN(\",\", TRUE, SORT(UNIQUE(Data!C2:C7)))"],
-      ["o365_unique_once", "=UNIQUE(Data!C2:C7, FALSE, TRUE)"],
-      ["o365_unique_bycol", "=TEXTJOIN(\",\", TRUE, UNIQUE({\"a\",\"b\",\"A\",\"c\"}, TRUE))"],
-      ["o365_take_head", "=SUM(TAKE(SEQUENCE(5,1,1,1), 3))"],
-      ["o365_take_tail", "=SUM(TAKE(SEQUENCE(5,1,1,1), -2))"],
-      ["o365_take_2d", "=INDEX(TAKE(MAKEARRAY(3,3,LAMBDA(r,c,r*10+c)), -2, 2), 1, 2)"],
-      ["o365_drop_head", "=SUM(DROP(SEQUENCE(5,1,1,1), 2))"],
-      ["o365_drop_tail", "=SUM(DROP(SEQUENCE(5,1,1,1), -3))"],
-      ["o365_drop_all_err", "=DROP(SEQUENCE(2,1,1,1), 5)"],
-      ["o365_hstack", "=INDEX(HSTACK({1,2}, {10;20}), 2, 3)"],
-      ["o365_hstack_err", "=ERROR.TYPE(INDEX(HSTACK({1,2}, {10;20}), 2, 1))"],
-      ["o365_vstack", "=TEXTJOIN(\"|\", TRUE, TAKE(VSTACK({1,2}, {3,4,5}), 2, 2))"],
-      ["o365_vstack_pad", "=ERROR.TYPE(INDEX(VSTACK({1,2}, {3,4,5}), 1, 3))"],
-      ["o365_choosecols_neg", "=SUM(CHOOSECOLS(Data!B2:D7, 1, -1))"],
-      ["o365_chooserows_neg", "=TEXTJOIN(\",\", TRUE, CHOOSEROWS(Data!A2:A7, -1, 1))"],
-      ["o365_tocol_ignore", "=TEXTJOIN(\",\", TRUE, TOCOL(Data!E2:E7, 1))"],
-      ["o365_tocol_bycol", "=TEXTJOIN(\",\", TRUE, TOCOL({1,2;3,4}, 0, TRUE))"],
-      ["o365_torow_err", "=SUM(TOROW({1,#DIV/0!,3,4}, 2))"],
-      ["o365_textsplit_1d", "=TEXTJOIN(\"|\", TRUE, TEXTSPLIT(\"a,b,,c\", \",\", , TRUE))"],
-      ["o365_textsplit_multi", "=TEXTJOIN(\"/\", FALSE, TEXTSPLIT(\"k1=v1;k2=v2\", \"=\", \";\"))"],
-      ["o365_textsplit_ci", "=INDEX(TEXTSPLIT(\"oneANDtwo\", \"and\", , FALSE, 1), 1, 2)"],
-      ["o365_textbefore", "=TEXTBEFORE(\"a-b-c-d\", \"-\", 2)"],
-      ["o365_textbefore_neg", "=TEXTBEFORE(\"a-b-c-d\", \"-\", -1)"],
-      ["o365_textbefore_ci", "=TEXTBEFORE(\"Foo--Bar\", \"--b\", 1, 1)"],
-      ["o365_textafter", "=TEXTAFTER(\"a-b-c-d\", \"-\", 2)"],
-      ["o365_textafter_neg", "=TEXTAFTER(\"a-b-c-d\", \"-\", -2)"],
-      ["o365_textafter_end", "=TEXTBEFORE(\"single\", \"-\", 1, 0, 1)"],
-      ["o365_textafter_missing", "=TEXTAFTER(\"single\", \"-\", 1, 0, 0, \"miss\")"],
-      ["o365_xlookup_multi", "=TEXTJOIN(\",\", TRUE, XLOOKUP(\"gamma\", Data!A2:A7, Data!B2:D7))"],
-      ["o365_unary_arr", "=SUM(-SEQUENCE(3,1,1,1))"],
-      ["o365_percent_arr", "=SUM(SEQUENCE(3,1,10,10)%)"],
-      ["o365_err_type_calc", "=ERROR.TYPE(#CALC!)"],
-      ["o365_err_type_spill", "=ERROR.TYPE(#SPILL!)"]
+      [
+        "id",
+        "expr"
+      ],
+      [
+        "prec_neg_pow",
+        "=-2^2"
+      ],
+      [
+        "prec_neg_pow2",
+        "=-3^2+1"
+      ],
+      [
+        "prec_pow_left",
+        "=2^3^2"
+      ],
+      [
+        "prec_pct",
+        "=50%+0.25"
+      ],
+      [
+        "prec_pct2",
+        "=200%*15%"
+      ],
+      [
+        "prec_arith",
+        "=2+3*4-6/2^2"
+      ],
+      [
+        "prec_parens",
+        "=(2+3)*(4-1)/5"
+      ],
+      [
+        "prec_concat_cmp",
+        "=\"ab\"&\"cd\"=\"ABCD\""
+      ],
+      [
+        "prec_concat_num",
+        "=\"v=\"&10+5"
+      ],
+      [
+        "cmp_eq_str",
+        "=\"hello\"=\"HELLO\""
+      ],
+      [
+        "cmp_ne_str",
+        "=\"hello\"<>\"world\""
+      ],
+      [
+        "cmp_gt_num",
+        "=10>2.5"
+      ],
+      [
+        "cmp_le_num",
+        "=5<=5"
+      ],
+      [
+        "cmp_type_order",
+        "=AND(1<\"a\", \"z\"<TRUE, FALSE<TRUE)"
+      ],
+      [
+        "cmp_blank_num",
+        "=Data!E5=0"
+      ],
+      [
+        "cmp_blank_str",
+        "=Data!E5=\"\""
+      ],
+      [
+        "str_escape",
+        "=\"he said \"\"hi\"\"\""
+      ],
+      [
+        "div_zero",
+        "=1/0"
+      ],
+      [
+        "err_na_lit",
+        "=#N/A"
+      ],
+      [
+        "err_prop_add",
+        "=10+#DIV/0!"
+      ],
+      [
+        "err_prop_concat",
+        "=\"x\"&#VALUE!"
+      ],
+      [
+        "coerce_add_numstr",
+        "=\"12\"+8"
+      ],
+      [
+        "coerce_mul_bool",
+        "=TRUE*5+FALSE*3"
+      ],
+      [
+        "coerce_blank_add",
+        "=Data!E5+7"
+      ],
+      [
+        "short_circuit_if",
+        "=IF(TRUE, 42, 1/0)"
+      ],
+      [
+        "short_circuit_if_false",
+        "=IF(FALSE, 1/0, 99)"
+      ],
+      [
+        "short_circuit_iferror",
+        "=IFERROR(1/0, 99)"
+      ],
+      [
+        "short_circuit_iferror_ok",
+        "=IFERROR(10/2, 99)"
+      ],
+      [
+        "short_circuit_ifna",
+        "=IFNA(VLOOKUP(\"missing\", Data!A2:B7, 2, FALSE), -1)"
+      ],
+      [
+        "short_circuit_ifna_non_na",
+        "=IFERROR(IFNA(1/0, -1), -2)"
+      ],
+      [
+        "ifs_test",
+        "=IFS(Data!B2>100, \"big\", Data!B2>=10, \"ok\", TRUE, \"small\")"
+      ],
+      [
+        "ifs_fallthrough_err",
+        "=IFS(FALSE, 1, FALSE, 2)"
+      ],
+      [
+        "switch_test",
+        "=SWITCH(\"B\", \"A\", 1, \"B\", 20, 99)"
+      ],
+      [
+        "switch_default",
+        "=SWITCH(5, 1, \"one\", 2, \"two\", \"other\")"
+      ],
+      [
+        "switch_na",
+        "=SWITCH(5, 1, \"one\", 2, \"two\")"
+      ],
+      [
+        "logic_and",
+        "=AND(TRUE, 5>2, Data!E2)"
+      ],
+      [
+        "logic_and_false",
+        "=AND(TRUE, 5<2, Data!E2)"
+      ],
+      [
+        "logic_or",
+        "=OR(FALSE, 1=2, Data!E3, Data!B2>5)"
+      ],
+      [
+        "logic_or_false",
+        "=OR(FALSE, 1=2, Data!E3)"
+      ],
+      [
+        "logic_not",
+        "=NOT(FALSE)"
+      ],
+      [
+        "logic_not_num",
+        "=NOT(0)"
+      ],
+      [
+        "logic_xor",
+        "=XOR(TRUE, FALSE, TRUE)"
+      ],
+      [
+        "logic_xor_odd",
+        "=XOR(TRUE, FALSE, FALSE)"
+      ],
+      [
+        "logic_true_fn",
+        "=TRUE()"
+      ],
+      [
+        "logic_false_fn",
+        "=FALSE()"
+      ],
+      [
+        "math_sum",
+        "=SUM(Data!B2:B7)"
+      ],
+      [
+        "math_sum_multi",
+        "=SUM(1, Data!B2:B4, 100)"
+      ],
+      [
+        "math_sum_empty",
+        "=SUM(Data!E5)"
+      ],
+      [
+        "math_sumsq",
+        "=SUMSQ(1, 2, 3)"
+      ],
+      [
+        "math_product",
+        "=PRODUCT(2, 3, 4)"
+      ],
+      [
+        "math_product_range",
+        "=PRODUCT(Extra!A2:A4)"
+      ],
+      [
+        "math_avg",
+        "=AVERAGE(Data!B2:B7)"
+      ],
+      [
+        "math_avg_args",
+        "=AVERAGE(10, 20, 30)"
+      ],
+      [
+        "math_count",
+        "=COUNT(Data!B2:E7)"
+      ],
+      [
+        "math_count_args",
+        "=COUNT(1, \"x\", TRUE, 2.5)"
+      ],
+      [
+        "math_counta",
+        "=COUNTA(Data!A2:F7)"
+      ],
+      [
+        "math_countblank",
+        "=COUNTBLANK(Data!E2:E7)"
+      ],
+      [
+        "math_min",
+        "=MIN(Data!B2:B7)"
+      ],
+      [
+        "math_max",
+        "=MAX(Data!B2:B7)"
+      ],
+      [
+        "math_median",
+        "=MEDIAN(Data!B2:B7)"
+      ],
+      [
+        "math_median_odd",
+        "=MEDIAN(10, 2, 30)"
+      ],
+      [
+        "math_large",
+        "=LARGE(Data!B2:B7, 2)"
+      ],
+      [
+        "math_small",
+        "=SMALL(Data!B2:B7, 2)"
+      ],
+      [
+        "math_sumif_gt",
+        "=SUMIF(Data!B2:B7, \">10\")"
+      ],
+      [
+        "math_sumif_le",
+        "=SUMIF(Data!B2:B7, \"<=10\")"
+      ],
+      [
+        "math_sumif_cat",
+        "=SUMIF(Data!C2:C7, \"A\", Data!B2:B7)"
+      ],
+      [
+        "math_sumif_wild",
+        "=SUMIF(Data!A2:A7, \"*ta\", Data!B2:B7)"
+      ],
+      [
+        "math_sumifs",
+        "=SUMIFS(Data!B2:B7, Data!C2:C7, \"A\", Data!E2:E7, TRUE)"
+      ],
+      [
+        "math_sumifs_multi",
+        "=SUMIFS(Data!B2:B7, Data!C2:C7, \"B\", Data!B2:B7, \">=25\")"
+      ],
+      [
+        "math_countif_wild",
+        "=COUNTIF(Data!A2:A7, \"*eta\")"
+      ],
+      [
+        "math_countif_qmark",
+        "=COUNTIF(Data!A2:A7, \"?eta\")"
+      ],
+      [
+        "math_countif_esc",
+        "=COUNTIF(Data!F2:F7, \"*Match~?*\")"
+      ],
+      [
+        "math_countif_esc_star",
+        "=COUNTIF(Data!F2:F7, \"*Test~**\")"
+      ],
+      [
+        "math_countifs",
+        "=COUNTIFS(Data!C2:C7, \"B\", Data!B2:B7, \">20\")"
+      ],
+      [
+        "math_avgif",
+        "=AVERAGEIF(Data!C2:C7, \"A\", Data!B2:B7)"
+      ],
+      [
+        "math_avgifs",
+        "=AVERAGEIFS(Data!B2:B7, Data!C2:C7, \"A\", Data!B2:B7, \">0\")"
+      ],
+      [
+        "math_minifs",
+        "=MINIFS(Data!B2:B7, Data!C2:C7, \"A\")"
+      ],
+      [
+        "math_maxifs",
+        "=MAXIFS(Data!B2:B7, Data!C2:C7, \"A\")"
+      ],
+      [
+        "math_sumprod",
+        "=SUMPRODUCT(Data!B2:B4, Extra!A2:A4)"
+      ],
+      [
+        "math_sumprod_bool",
+        "=SUMPRODUCT((Data!C2:C7=\"A\")*Data!B2:B7)"
+      ],
+      [
+        "math_subtotal_sum",
+        "=SUBTOTAL(9, Data!B2:B7)"
+      ],
+      [
+        "math_subtotal_avg",
+        "=SUBTOTAL(1, Data!B2:B7)"
+      ],
+      [
+        "math_subtotal_cnt",
+        "=SUBTOTAL(2, Data!B2:B7)"
+      ],
+      [
+        "math_subtotal_max",
+        "=SUBTOTAL(4, Data!B2:B7)"
+      ],
+      [
+        "math_round",
+        "=ROUND(2.555, 2)"
+      ],
+      [
+        "math_round_neg_digits",
+        "=ROUND(1234, -2)"
+      ],
+      [
+        "math_round_neg",
+        "=ROUND(-2.5, 0)"
+      ],
+      [
+        "math_roundup",
+        "=ROUNDUP(3.141, 2)"
+      ],
+      [
+        "math_roundup_neg",
+        "=ROUNDUP(-3.141, 1)"
+      ],
+      [
+        "math_rounddown",
+        "=ROUNDDOWN(3.999, 2)"
+      ],
+      [
+        "math_rounddown_neg",
+        "=ROUNDDOWN(-3.999, 1)"
+      ],
+      [
+        "math_mround",
+        "=MROUND(14, 5)"
+      ],
+      [
+        "math_mround_neg",
+        "=MROUND(-14, -5)"
+      ],
+      [
+        "math_ceiling",
+        "=CEILING(4.1, 2)"
+      ],
+      [
+        "math_ceiling_neg",
+        "=CEILING(-4.1, -2)"
+      ],
+      [
+        "math_floor_pos",
+        "=FLOOR(4.9, 2)"
+      ],
+      [
+        "math_floor",
+        "=FLOOR(-4.1, -2)"
+      ],
+      [
+        "math_int_pos",
+        "=INT(3.9)"
+      ],
+      [
+        "math_int",
+        "=INT(-3.2)"
+      ],
+      [
+        "math_trunc",
+        "=TRUNC(-3.9)"
+      ],
+      [
+        "math_trunc_digits",
+        "=TRUNC(12.345, 2)"
+      ],
+      [
+        "math_abs",
+        "=ABS(-42.5)"
+      ],
+      [
+        "math_sign",
+        "=SIGN(-99)"
+      ],
+      [
+        "math_sign_zero",
+        "=SIGN(0)"
+      ],
+      [
+        "math_mod_pos",
+        "=MOD(17, 5)"
+      ],
+      [
+        "math_mod",
+        "=MOD(-10, 3)"
+      ],
+      [
+        "math_power",
+        "=POWER(2, 10)"
+      ],
+      [
+        "math_sqrt",
+        "=SQRT(144)"
+      ],
+      [
+        "math_sqrt_neg",
+        "=SQRT(-1)"
+      ],
+      [
+        "math_ln",
+        "=LN(EXP(2))"
+      ],
+      [
+        "math_log10",
+        "=LOG10(1000)"
+      ],
+      [
+        "math_log",
+        "=LOG(8, 2)"
+      ],
+      [
+        "math_exp",
+        "=ROUND(EXP(1), 6)"
+      ],
+      [
+        "math_pi",
+        "=ROUND(PI(), 6)"
+      ],
+      [
+        "math_trig",
+        "=ROUND(SIN(PI()/6)+COS(0)+TAN(PI()/4), 6)"
+      ],
+      [
+        "lookup_v_exact",
+        "=VLOOKUP(\"gamma\", Data!A2:D7, 2, FALSE)"
+      ],
+      [
+        "lookup_v_case",
+        "=VLOOKUP(\"ALPHA\", Data!A2:B7, 2, FALSE)"
+      ],
+      [
+        "lookup_v_approx",
+        "=VLOOKUP(18, Extra!A2:B5, 2, TRUE)"
+      ],
+      [
+        "lookup_v_missing",
+        "=VLOOKUP(\"nope\", Data!A2:B7, 2, FALSE)"
+      ],
+      [
+        "lookup_h_exact",
+        "=HLOOKUP(\"cat\", Data!A1:F4, 3, FALSE)"
+      ],
+      [
+        "lookup_x",
+        "=XLOOKUP(\"epsilon\", Data!A2:A7, Data!C2:C7, \"none\")"
+      ],
+      [
+        "lookup_x_missing",
+        "=XLOOKUP(\"nope\", Data!A2:A7, Data!C2:C7, \"fallback\")"
+      ],
+      [
+        "lookup_x_rev",
+        "=XLOOKUP(\"A\", Data!C2:C7, Data!A2:A7, \"?\", 0, -1)"
+      ],
+      [
+        "lookup_index_match",
+        "=INDEX(Data!B2:B7, MATCH(\"beta\", Data!A2:A7, 0))"
+      ],
+      [
+        "lookup_index_2d",
+        "=INDEX(Data!A2:F7, 3, 2)"
+      ],
+      [
+        "lookup_match_le",
+        "=MATCH(20, Extra!A2:A5, 1)"
+      ],
+      [
+        "lookup_xmatch",
+        "=XMATCH(\"eps*\", Data!A2:A7, 2)"
+      ],
+      [
+        "lookup_choose",
+        "=CHOOSE(2, \"one\", \"two\", \"three\")"
+      ],
+      [
+        "lookup_choose_calc",
+        "=CHOOSE(1+2, 10, 20, 30)"
+      ],
+      [
+        "lookup_offset",
+        "=SUM(OFFSET(Data!B2, 1, 0, 3, 1))"
+      ],
+      [
+        "lookup_offset_cell",
+        "=OFFSET(Data!A2, 2, 1)"
+      ],
+      [
+        "lookup_indirect",
+        "=INDIRECT(\"Data!B2\")+INDIRECT(\"Extra!A3\")"
+      ],
+      [
+        "lookup_row_col",
+        "=ROW(Data!C5)*100+COLUMN(Data!C5)"
+      ],
+      [
+        "lookup_rows_cols",
+        "=ROWS(Data!A2:C7)*10+COLUMNS(Data!A2:C7)"
+      ],
+      [
+        "lookup_transpose",
+        "=INDEX(TRANSPOSE(Extra!A2:B3), 2, 2)"
+      ],
+      [
+        "txt_concat",
+        "=CONCAT(\"Hi\", \" \", Data!A2)"
+      ],
+      [
+        "txt_concatenate",
+        "=CONCATENATE(\"A\", 1, TRUE)"
+      ],
+      [
+        "txt_join",
+        "=TEXTJOIN(\"-\", TRUE, \"a\", \"\", \"b\", \"c\")"
+      ],
+      [
+        "txt_join_keep_empty",
+        "=TEXTJOIN(\",\", FALSE, \"a\", \"\", \"b\")"
+      ],
+      [
+        "txt_left_right",
+        "=LEFT(\"ABCDEF\", 2)&RIGHT(\"ABCDEF\", 2)"
+      ],
+      [
+        "txt_left_default",
+        "=LEFT(\"Hello\")"
+      ],
+      [
+        "txt_mid",
+        "=MID(\"HelloWorld\", 6, 5)"
+      ],
+      [
+        "txt_mid_past",
+        "=MID(\"abc\", 10, 2)"
+      ],
+      [
+        "txt_len",
+        "=LEN(\"🚀abc\")"
+      ],
+      [
+        "txt_trim",
+        "=TRIM(Data!F2)"
+      ],
+      [
+        "txt_upper_lower",
+        "=UPPER(\"Abc\")&\":\"&LOWER(\"AbC\")"
+      ],
+      [
+        "txt_proper",
+        "=PROPER(\"hELLO wORLD\")"
+      ],
+      [
+        "txt_proper_sep",
+        "=PROPER(\"foo-bar_baz\")"
+      ],
+      [
+        "txt_find",
+        "=FIND(\"BAR\", Data!F3)"
+      ],
+      [
+        "txt_find_start",
+        "=FIND(\"a\", \"banana\", 3)"
+      ],
+      [
+        "txt_find_err",
+        "=FIND(\"BAR\", \"bar\")"
+      ],
+      [
+        "txt_search",
+        "=SEARCH(\"bar\", Data!F3)"
+      ],
+      [
+        "txt_search_wild",
+        "=SEARCH(\"b?r\", Data!F3)"
+      ],
+      [
+        "txt_sub",
+        "=SUBSTITUTE(\"a-b-a-b\", \"a\", \"X\", 2)"
+      ],
+      [
+        "txt_sub_all",
+        "=SUBSTITUTE(\"aba\", \"a\", \"Z\")"
+      ],
+      [
+        "txt_replace",
+        "=REPLACE(\"abcdefgh\", 3, 2, \"ZZZ\")"
+      ],
+      [
+        "txt_value",
+        "=VALUE(\"1,234.50\")+1"
+      ],
+      [
+        "txt_value_pct",
+        "=VALUE(\"25%\")"
+      ],
+      [
+        "txt_text_num",
+        "=TEXT(1234.5, \"#,##0.00\")"
+      ],
+      [
+        "txt_text_pct",
+        "=TEXT(0.125, \"0.0%\")"
+      ],
+      [
+        "txt_exact",
+        "=EXACT(\"abc\", \"ABC\")"
+      ],
+      [
+        "txt_exact_true",
+        "=EXACT(\"Abc\", \"Abc\")"
+      ],
+      [
+        "txt_rept",
+        "=REPT(\"ab\", 3)"
+      ],
+      [
+        "txt_char_code",
+        "=CHAR(CODE(\"A\")+1)"
+      ],
+      [
+        "txt_clean",
+        "=CLEAN(Data!F5)"
+      ],
+      [
+        "txt_t_n",
+        "=T(123)&\"|\"&N(TRUE)"
+      ],
+      [
+        "txt_t_str",
+        "=T(\"keep\")"
+      ],
+      [
+        "dt_date",
+        "=DATE(2025, 3, 10)"
+      ],
+      [
+        "dt_date_rollover",
+        "=DATE(2025, 13, 5)"
+      ],
+      [
+        "dt_datevalue",
+        "=DATEVALUE(\"2025-03-10\")"
+      ],
+      [
+        "dt_time",
+        "=HOUR(TIME(14, 30, 45))*10000+MINUTE(TIME(14, 30, 45))*100+SECOND(TIME(14, 30, 45))"
+      ],
+      [
+        "dt_time_frac",
+        "=ROUND(TIME(6, 0, 0), 4)"
+      ],
+      [
+        "dt_ymd",
+        "=YEAR(Data!D2)*10000+MONTH(Data!D2)*100+DAY(Data!D2)"
+      ],
+      [
+        "dt_weekday",
+        "=WEEKDAY(DATE(2025, 3, 10), 2)"
+      ],
+      [
+        "dt_weekday_1",
+        "=WEEKDAY(DATE(2025, 3, 9), 1)"
+      ],
+      [
+        "dt_eomonth",
+        "=DAY(EOMONTH(DATE(2024, 2, 10), 0))"
+      ],
+      [
+        "dt_eomonth_next",
+        "=MONTH(EOMONTH(DATE(2025, 1, 15), 2))"
+      ],
+      [
+        "dt_edate",
+        "=MONTH(EDATE(DATE(2025, 1, 31), 1))"
+      ],
+      [
+        "dt_edate_neg",
+        "=YEAR(EDATE(DATE(2025, 2, 15), -3))*100+MONTH(EDATE(DATE(2025, 2, 15), -3))"
+      ],
+      [
+        "dt_datedif",
+        "=DATEDIF(DATE(2020, 1, 15), DATE(2025, 4, 20), \"M\")"
+      ],
+      [
+        "dt_datedif_d",
+        "=DATEDIF(DATE(2025, 3, 1), DATE(2025, 3, 10), \"D\")"
+      ],
+      [
+        "dt_days",
+        "=DAYS(DATE(2025, 3, 10), DATE(2025, 3, 1))"
+      ],
+      [
+        "dt_networkdays",
+        "=NETWORKDAYS(DATE(2025, 3, 3), DATE(2025, 3, 14))"
+      ],
+      [
+        "dt_workday",
+        "=DAY(WORKDAY(DATE(2025, 3, 7), 1))"
+      ],
+      [
+        "info_checks",
+        "=CONCAT(ISBLANK(Data!E5), ISNUMBER(Data!B2), ISTEXT(Data!A2), ISLOGICAL(Data!E2), ISERR(1/0), ISNA(NA()), ISERROR(NA()), ISNONTEXT(Data!B2))"
+      ],
+      [
+        "info_isblank_false",
+        "=ISBLANK(Data!A2)"
+      ],
+      [
+        "info_isnontext_str",
+        "=ISNONTEXT(\"abc\")"
+      ],
+      [
+        "info_iserr_na",
+        "=ISERR(NA())"
+      ],
+      [
+        "info_type_num",
+        "=TYPE(42)"
+      ],
+      [
+        "info_type_err",
+        "=TYPE(\"hi\")*10+ERROR.TYPE(#DIV/0!)"
+      ],
+      [
+        "info_type_bool",
+        "=TYPE(TRUE())"
+      ],
+      [
+        "info_err_na",
+        "=ERROR.TYPE(NA())"
+      ],
+      [
+        "info_na_fn",
+        "=ISNA(NA())"
+      ],
+      [
+        "fin_pmt",
+        "=ROUND(PMT(0.06/12, 360, -200000), 4)"
+      ],
+      [
+        "fin_pmt_type1",
+        "=ROUND(PMT(0.06/12, 360, -200000, 0, 1), 4)"
+      ],
+      [
+        "fin_pv",
+        "=ROUND(PV(0.05, 10, -1000), 4)"
+      ],
+      [
+        "fin_pv_zero",
+        "=PV(0, 10, -100, 0)"
+      ],
+      [
+        "fin_fv",
+        "=ROUND(FV(0.05, 10, -1000, -5000), 4)"
+      ],
+      [
+        "fin_npv",
+        "=ROUND(NPV(0.1, 300, 420, 680), 4)"
+      ],
+      [
+        "fin_irr",
+        "=ROUND(IRR(Extra!B2:B5), 6)"
+      ],
+      [
+        "fin_rate",
+        "=ROUND(RATE(12, -100, 1000), 6)"
+      ],
+      [
+        "fin_nper",
+        "=ROUND(NPER(0.01, -100, 1000), 6)"
+      ],
+      [
+        "fin_nper_zero",
+        "=NPER(0, -100, 1000)"
+      ],
+      [
+        "sheet_3d_sum_text",
+        "=SUM(Extra2:Tests!A1:A1)"
+      ],
+      [
+        "sheet_3d_sum_num",
+        "=SUM(Extra:Extra2!A2:A3)"
+      ],
+      [
+        "nested_combo1",
+        "=IF(SUMIFS(Data!B2:B7, Data!C2:C7, \"A\")>10, UPPER(TRIM(Data!F2)), \"LOW\")"
+      ],
+      [
+        "nested_combo2",
+        "=ROUND(AVERAGEIF(Data!C2:C7, \"B\", Data!B2:B7)*POWER(2, 3), 2)"
+      ],
+      [
+        "nested_combo3",
+        "=TEXTJOIN(\"|\", TRUE, LEFT(VLOOKUP(\"beta\", Data!A2:F7, 6, FALSE), 3), RIGHT(Data!A6, 3))"
+      ],
+      [
+        "nested_combo4",
+        "=IFERROR(INDEX(Data!B2:B7, MATCH(MAX(Data!B2:B7), Data!B2:B7, 0)), 0)"
+      ],
+      [
+        "o365_let_basic",
+        "=LET(x, 10, y, x*3, x+y)"
+      ],
+      [
+        "o365_let_shadow",
+        "=LET(a, 5, b, LET(a, 20, a+1), a+b)"
+      ],
+      [
+        "o365_lambda_direct",
+        "=LAMBDA(x, y, x*x + y*y)(3, 4)"
+      ],
+      [
+        "o365_lambda_let",
+        "=LET(sq, LAMBDA(x, x*x), sq(9))"
+      ],
+      [
+        "o365_lambda_curry",
+        "=LET(mk, LAMBDA(k, LAMBDA(x, k*x+1)), triple, mk(3), triple(10))"
+      ],
+      [
+        "o365_lambda_omitted",
+        "=LAMBDA(x, y, IF(ISOMITTED(y), x*10, x+y))(4)"
+      ],
+      [
+        "o365_lambda_not_omitted",
+        "=LAMBDA(x, y, IF(ISOMITTED(y), x*10, x+y))(4, 7)"
+      ],
+      [
+        "o365_lambda_uninvoked",
+        "=LAMBDA(x, x+1)"
+      ],
+      [
+        "o365_map_single",
+        "=SUM(MAP(SEQUENCE(4,1,1,1), LAMBDA(x, x*x)))"
+      ],
+      [
+        "o365_map_two",
+        "=TEXTJOIN(\",\", TRUE, MAP({1,2,3}, {10,20,30}, LAMBDA(a, b, a+b)))"
+      ],
+      [
+        "o365_reduce_init",
+        "=REDUCE(100, SEQUENCE(4,1,1,1), LAMBDA(acc, v, acc+v))"
+      ],
+      [
+        "o365_reduce_prod",
+        "=REDUCE(1, Extra!A2:A4, LAMBDA(acc, v, acc*v))"
+      ],
+      [
+        "o365_scan",
+        "=TEXTJOIN(\"-\", TRUE, SCAN(0, {1,2,3,4}, LAMBDA(a, b, a+b)))"
+      ],
+      [
+        "o365_byrow",
+        "=TEXTJOIN(\"|\", TRUE, BYROW({1,2;3,4;5,6}, LAMBDA(r, SUM(r))))"
+      ],
+      [
+        "o365_bycol",
+        "=TEXTJOIN(\"|\", TRUE, BYCOL({1,2;3,4;5,6}, LAMBDA(c, MAX(c))))"
+      ],
+      [
+        "o365_makearray",
+        "=INDEX(MAKEARRAY(3, 3, LAMBDA(r, c, r*10+c)), 2, 3)"
+      ],
+      [
+        "o365_sequence_sum",
+        "=SUM(SEQUENCE(3, 4, 2, 3))"
+      ],
+      [
+        "o365_sequence_idx",
+        "=INDEX(SEQUENCE(4, 3, 10, 5), 3, 2)"
+      ],
+      [
+        "o365_sequence_err",
+        "=SEQUENCE(0, 2)"
+      ],
+      [
+        "o365_filter_rows",
+        "=TEXTJOIN(\",\", TRUE, CHOOSECOLS(FILTER(Data!A2:C7, Data!C2:C7=\"A\"), 1))"
+      ],
+      [
+        "o365_filter_num",
+        "=SUM(FILTER(Data!B2:B7, Data!B2:B7>10))"
+      ],
+      [
+        "o365_filter_empty_fb",
+        "=FILTER(Data!A2:A7, Data!B2:B7>999, \"none\")"
+      ],
+      [
+        "o365_filter_empty_err",
+        "=FILTER(Data!A2:A7, Data!B2:B7>999)"
+      ],
+      [
+        "o365_sort_asc",
+        "=TEXTJOIN(\",\", TRUE, CHOOSECOLS(SORT(Data!A2:B7, 2, 1), 1))"
+      ],
+      [
+        "o365_sort_desc",
+        "=INDEX(SORT(Data!B2:B7, 1, -1), 1, 1)"
+      ],
+      [
+        "o365_sort_bycol",
+        "=TEXTJOIN(\",\", TRUE, SORT({30,10,20}, 1, 1, TRUE))"
+      ],
+      [
+        "o365_sortby",
+        "=TEXTJOIN(\",\", TRUE, SORTBY(Data!A2:A7, Data!C2:C7, 1, Data!B2:B7, -1))"
+      ],
+      [
+        "o365_unique",
+        "=TEXTJOIN(\",\", TRUE, SORT(UNIQUE(Data!C2:C7)))"
+      ],
+      [
+        "o365_unique_once",
+        "=UNIQUE(Data!C2:C7, FALSE, TRUE)"
+      ],
+      [
+        "o365_unique_bycol",
+        "=TEXTJOIN(\",\", TRUE, UNIQUE({\"a\",\"b\",\"A\",\"c\"}, TRUE))"
+      ],
+      [
+        "o365_take_head",
+        "=SUM(TAKE(SEQUENCE(5,1,1,1), 3))"
+      ],
+      [
+        "o365_take_tail",
+        "=SUM(TAKE(SEQUENCE(5,1,1,1), -2))"
+      ],
+      [
+        "o365_take_2d",
+        "=INDEX(TAKE(MAKEARRAY(3,3,LAMBDA(r,c,r*10+c)), -2, 2), 1, 2)"
+      ],
+      [
+        "o365_drop_head",
+        "=SUM(DROP(SEQUENCE(5,1,1,1), 2))"
+      ],
+      [
+        "o365_drop_tail",
+        "=SUM(DROP(SEQUENCE(5,1,1,1), -3))"
+      ],
+      [
+        "o365_drop_all_err",
+        "=DROP(SEQUENCE(2,1,1,1), 5)"
+      ],
+      [
+        "o365_hstack",
+        "=INDEX(HSTACK({1,2}, {10;20}), 2, 3)"
+      ],
+      [
+        "o365_hstack_err",
+        "=ERROR.TYPE(INDEX(HSTACK({1,2}, {10;20}), 2, 1))"
+      ],
+      [
+        "o365_vstack",
+        "=TEXTJOIN(\"|\", TRUE, TAKE(VSTACK({1,2}, {3,4,5}), 2, 2))"
+      ],
+      [
+        "o365_vstack_pad",
+        "=ERROR.TYPE(INDEX(VSTACK({1,2}, {3,4,5}), 1, 3))"
+      ],
+      [
+        "o365_choosecols_neg",
+        "=SUM(CHOOSECOLS(Data!B2:D7, 1, -1))"
+      ],
+      [
+        "o365_chooserows_neg",
+        "=TEXTJOIN(\",\", TRUE, CHOOSEROWS(Data!A2:A7, -1, 1))"
+      ],
+      [
+        "o365_tocol_ignore",
+        "=TEXTJOIN(\",\", TRUE, TOCOL(Data!E2:E7, 1))"
+      ],
+      [
+        "o365_tocol_bycol",
+        "=TEXTJOIN(\",\", TRUE, TOCOL({1,2;3,4}, 0, TRUE))"
+      ],
+      [
+        "o365_torow_err",
+        "=SUM(TOROW({1,#DIV/0!,3,4}, 2))"
+      ],
+      [
+        "o365_textsplit_1d",
+        "=TEXTJOIN(\"|\", TRUE, TEXTSPLIT(\"a,b,,c\", \",\", , TRUE))"
+      ],
+      [
+        "o365_textsplit_multi",
+        "=TEXTJOIN(\"/\", FALSE, TEXTSPLIT(\"k1=v1;k2=v2\", \"=\", \";\"))"
+      ],
+      [
+        "o365_textsplit_ci",
+        "=INDEX(TEXTSPLIT(\"oneANDtwo\", \"and\", , FALSE, 1), 1, 2)"
+      ],
+      [
+        "o365_textbefore",
+        "=TEXTBEFORE(\"a-b-c-d\", \"-\", 2)"
+      ],
+      [
+        "o365_textbefore_neg",
+        "=TEXTBEFORE(\"a-b-c-d\", \"-\", -1)"
+      ],
+      [
+        "o365_textbefore_ci",
+        "=TEXTBEFORE(\"Foo--Bar\", \"--b\", 1, 1)"
+      ],
+      [
+        "o365_textafter",
+        "=TEXTAFTER(\"a-b-c-d\", \"-\", 2)"
+      ],
+      [
+        "o365_textafter_neg",
+        "=TEXTAFTER(\"a-b-c-d\", \"-\", -2)"
+      ],
+      [
+        "o365_textafter_end",
+        "=TEXTBEFORE(\"single\", \"-\", 1, 0, 1)"
+      ],
+      [
+        "o365_textafter_missing",
+        "=TEXTAFTER(\"single\", \"-\", 1, 0, 0, \"miss\")"
+      ],
+      [
+        "o365_xlookup_multi",
+        "=TEXTJOIN(\",\", TRUE, XLOOKUP(\"gamma\", Data!A2:A7, Data!B2:D7))"
+      ],
+      [
+        "o365_unary_arr",
+        "=SUM(-SEQUENCE(3,1,1,1))"
+      ],
+      [
+        "o365_percent_arr",
+        "=SUM(SEQUENCE(3,1,10,10)%)"
+      ],
+      [
+        "o365_err_type_calc",
+        "=ERROR.TYPE(#CALC!)"
+      ],
+      [
+        "o365_err_type_spill",
+        "=ERROR.TYPE(#SPILL!)"
+      ],
+      [
+        "fin_xnpv",
+        "=ROUND(XNPV(0.09, Cashflows!B2:B6, Cashflows!A2:A6), 4)"
+      ],
+      [
+        "fin_xnpv_err_rate",
+        "=XNPV(-1.5, Cashflows!B2:B6, Cashflows!A2:A6)"
+      ],
+      [
+        "fin_xirr",
+        "=ROUND(XIRR(Cashflows!B2:B6, Cashflows!A2:A6), 6)"
+      ],
+      [
+        "fin_xirr_guess",
+        "=ROUND(XIRR(Cashflows!B2:B6, Cashflows!A2:A6, 0.2), 6)"
+      ],
+      [
+        "fin_mirr",
+        "=ROUND(MIRR(Cashflows!C2:C7, 0.1, 0.12), 6)"
+      ],
+      [
+        "fin_ipmt_p1",
+        "=ROUND(IPMT(0.06/12, 1, 360, 200000), 4)"
+      ],
+      [
+        "fin_ipmt_p12",
+        "=ROUND(IPMT(0.06/12, 12, 360, 200000), 4)"
+      ],
+      [
+        "fin_ipmt_type1",
+        "=ROUND(IPMT(0.06/12, 1, 360, 200000, 0, 1), 4)"
+      ],
+      [
+        "fin_ppmt_p1",
+        "=ROUND(PPMT(0.06/12, 1, 360, 200000), 4)"
+      ],
+      [
+        "fin_ppmt_p12",
+        "=ROUND(PPMT(0.06/12, 12, 360, 200000), 4)"
+      ],
+      [
+        "fin_ppmt_type1",
+        "=ROUND(PPMT(0.06/12, 1, 360, 200000, 0, 1), 4)"
+      ],
+      [
+        "fin_ipmt_ppmt_sum",
+        "=ROUND(IPMT(0.06/12, 5, 360, 200000)+PPMT(0.06/12, 5, 360, 200000)-PMT(0.06/12, 360, 200000), 6)"
+      ],
+      [
+        "fin_cumipmt_t0",
+        "=ROUND(CUMIPMT(0.09/12, 360, 125000, 13, 24, 0), 4)"
+      ],
+      [
+        "fin_cumipmt_t1",
+        "=ROUND(CUMIPMT(0.09/12, 360, 125000, 1, 1, 1), 4)"
+      ],
+      [
+        "fin_cumipmt_err",
+        "=CUMIPMT(0.09/12, 360, 125000, 0, 12, 0)"
+      ],
+      [
+        "fin_cumprinc_t0",
+        "=ROUND(CUMPRINC(0.09/12, 360, 125000, 13, 24, 0), 4)"
+      ],
+      [
+        "fin_cumprinc_t1",
+        "=ROUND(CUMPRINC(0.09/12, 360, 125000, 1, 1, 1), 4)"
+      ],
+      [
+        "fin_sln",
+        "=SLN(30000, 7500, 10)"
+      ],
+      [
+        "fin_syd_p1",
+        "=ROUND(SYD(30000, 7500, 10, 1), 4)"
+      ],
+      [
+        "fin_syd_p10",
+        "=ROUND(SYD(30000, 7500, 10, 10), 4)"
+      ],
+      [
+        "fin_db_p1",
+        "=ROUND(DB(1000000, 100000, 6, 1, 7), 4)"
+      ],
+      [
+        "fin_db_p2",
+        "=ROUND(DB(1000000, 100000, 6, 2, 7), 4)"
+      ],
+      [
+        "fin_db_default_m",
+        "=ROUND(DB(10000, 1000, 5, 1), 4)"
+      ],
+      [
+        "fin_ddb_p1",
+        "=ROUND(DDB(2400, 300, 10, 1), 4)"
+      ],
+      [
+        "fin_ddb_p2",
+        "=ROUND(DDB(2400, 300, 10, 2), 4)"
+      ],
+      [
+        "fin_ddb_factor",
+        "=ROUND(DDB(2400, 300, 10, 1, 1.5), 4)"
+      ],
+      [
+        "fin_effect",
+        "=ROUND(EFFECT(0.0525, 4), 6)"
+      ],
+      [
+        "fin_nominal",
+        "=ROUND(NOMINAL(0.053543, 4), 6)"
+      ],
+      [
+        "dt_yearfrac_b0",
+        "=ROUND(YEARFRAC(DATE(2024, 1, 1), DATE(2024, 7, 1), 0), 6)"
+      ],
+      [
+        "dt_yearfrac_b1",
+        "=ROUND(YEARFRAC(DATE(2024, 1, 1), DATE(2024, 7, 1), 1), 6)"
+      ],
+      [
+        "dt_yearfrac_b2",
+        "=ROUND(YEARFRAC(DATE(2024, 1, 1), DATE(2024, 7, 1), 2), 6)"
+      ],
+      [
+        "dt_yearfrac_b3",
+        "=ROUND(YEARFRAC(DATE(2024, 1, 1), DATE(2024, 7, 1), 3), 6)"
+      ],
+      [
+        "dt_yearfrac_b4",
+        "=ROUND(YEARFRAC(DATE(2024, 1, 1), DATE(2024, 7, 1), 4), 6)"
+      ],
+      [
+        "dt_yearfrac_b1_multi",
+        "=ROUND(YEARFRAC(DATE(2023, 3, 15), DATE(2025, 9, 20), 1), 6)"
+      ],
+      [
+        "dt_days360_us",
+        "=DAYS360(DATE(2025, 1, 15), DATE(2025, 3, 31), FALSE)"
+      ],
+      [
+        "dt_days360_eu",
+        "=DAYS360(DATE(2025, 1, 15), DATE(2025, 3, 31), TRUE)"
+      ],
+      [
+        "dt_days360_feb",
+        "=DAYS360(DATE(2025, 1, 30), DATE(2025, 2, 28))"
+      ],
+      [
+        "dt_weeknum_1",
+        "=WEEKNUM(DATE(2025, 3, 10), 1)"
+      ],
+      [
+        "dt_weeknum_2",
+        "=WEEKNUM(DATE(2025, 3, 10), 2)"
+      ],
+      [
+        "dt_weeknum_11",
+        "=WEEKNUM(DATE(2025, 3, 10), 11)"
+      ],
+      [
+        "dt_weeknum_12",
+        "=WEEKNUM(DATE(2025, 3, 10), 12)"
+      ],
+      [
+        "dt_weeknum_13",
+        "=WEEKNUM(DATE(2025, 3, 10), 13)"
+      ],
+      [
+        "dt_weeknum_14",
+        "=WEEKNUM(DATE(2025, 3, 10), 14)"
+      ],
+      [
+        "dt_weeknum_15",
+        "=WEEKNUM(DATE(2025, 3, 10), 15)"
+      ],
+      [
+        "dt_weeknum_16",
+        "=WEEKNUM(DATE(2025, 3, 10), 16)"
+      ],
+      [
+        "dt_weeknum_17",
+        "=WEEKNUM(DATE(2025, 3, 10), 17)"
+      ],
+      [
+        "dt_weeknum_21",
+        "=WEEKNUM(DATE(2025, 3, 10), 21)"
+      ],
+      [
+        "dt_isoweeknum_std",
+        "=ISOWEEKNUM(DATE(2025, 3, 10))"
+      ],
+      [
+        "dt_isoweeknum_prev",
+        "=ISOWEEKNUM(DATE(2023, 1, 1))"
+      ],
+      [
+        "dt_isoweeknum_next",
+        "=ISOWEEKNUM(DATE(2024, 12, 30))"
+      ],
+      [
+        "dt_netwd_intl_1",
+        "=NETWORKDAYS.INTL(DATE(2025, 3, 3), DATE(2025, 3, 14), 1)"
+      ],
+      [
+        "dt_netwd_intl_2",
+        "=NETWORKDAYS.INTL(DATE(2025, 3, 3), DATE(2025, 3, 14), 2)"
+      ],
+      [
+        "dt_netwd_intl_7",
+        "=NETWORKDAYS.INTL(DATE(2025, 3, 3), DATE(2025, 3, 14), 7)"
+      ],
+      [
+        "dt_netwd_intl_11",
+        "=NETWORKDAYS.INTL(DATE(2025, 3, 3), DATE(2025, 3, 14), 11)"
+      ],
+      [
+        "dt_netwd_intl_str",
+        "=NETWORKDAYS.INTL(DATE(2025, 3, 3), DATE(2025, 3, 14), \"0000011\")"
+      ],
+      [
+        "dt_netwd_intl_hol",
+        "=NETWORKDAYS.INTL(DATE(2025, 3, 3), DATE(2025, 3, 14), 1, Cashflows!D2:D3)"
+      ],
+      [
+        "dt_workday_intl_1",
+        "=WORKDAY.INTL(DATE(2025, 3, 7), 1, 1)"
+      ],
+      [
+        "dt_workday_intl_7",
+        "=WORKDAY.INTL(DATE(2025, 3, 6), 1, 7)"
+      ],
+      [
+        "dt_workday_intl_str",
+        "=WORKDAY.INTL(DATE(2025, 3, 6), 2, \"0000110\")"
+      ],
+      [
+        "dt_workday_intl_hol",
+        "=WORKDAY.INTL(DATE(2025, 3, 4), 2, 1, Cashflows!D2:D3)"
+      ],
+      [
+        "dt_workday_intl_neg",
+        "=WORKDAY.INTL(DATE(2025, 3, 10), -1, 1)"
+      ],
+      [
+        "dt_timevalue_pm",
+        "=ROUND(TIMEVALUE(\"2:30 PM\"), 6)"
+      ],
+      [
+        "dt_timevalue_24h",
+        "=ROUND(TIMEVALUE(\"14:30:15\"), 6)"
+      ],
+      [
+        "dt_timevalue_mid",
+        "=TIMEVALUE(\"12:00 AM\")"
+      ],
+      [
+        "stat_stdev",
+        "=ROUND(STDEV(Stats!A2:A9), 6)"
+      ],
+      [
+        "stat_stdev_s",
+        "=ROUND(STDEV.S(Stats!A2:A9), 6)"
+      ],
+      [
+        "stat_stdevp",
+        "=ROUND(STDEVP(Stats!A2:A9), 6)"
+      ],
+      [
+        "stat_stdev_p",
+        "=ROUND(STDEV.P(Stats!A2:A9), 6)"
+      ],
+      [
+        "stat_stdeva",
+        "=ROUND(STDEVA(Stats!C2:C9), 6)"
+      ],
+      [
+        "stat_stdevpa",
+        "=ROUND(STDEVPA(Stats!C2:C9), 6)"
+      ],
+      [
+        "stat_var",
+        "=ROUND(VAR(Stats!A2:A9), 6)"
+      ],
+      [
+        "stat_var_s",
+        "=ROUND(VAR.S(Stats!A2:A9), 6)"
+      ],
+      [
+        "stat_varp",
+        "=ROUND(VARP(Stats!A2:A9), 6)"
+      ],
+      [
+        "stat_var_p",
+        "=ROUND(VAR.P(Stats!A2:A9), 6)"
+      ],
+      [
+        "stat_vara",
+        "=ROUND(VARA(Stats!C2:C9), 6)"
+      ],
+      [
+        "stat_varpa",
+        "=ROUND(VARPA(Stats!C2:C9), 6)"
+      ],
+      [
+        "stat_avedev",
+        "=ROUND(AVEDEV(Stats!A2:A9), 6)"
+      ],
+      [
+        "stat_devsq",
+        "=DEVSQ(Stats!A2:A9)"
+      ],
+      [
+        "stat_rank_desc",
+        "=RANK(4, Stats!A2:A9, 0)"
+      ],
+      [
+        "stat_rank_asc",
+        "=RANK(4, Stats!A2:A9, 1)"
+      ],
+      [
+        "stat_rank_eq_tie",
+        "=RANK.EQ(5, Stats!A2:A9, 0)"
+      ],
+      [
+        "stat_rank_avg_tie",
+        "=RANK.AVG(4, Stats!A2:A9, 0)"
+      ],
+      [
+        "stat_rank_avg_asc",
+        "=RANK.AVG(5, Stats!A2:A9, 1)"
+      ],
+      [
+        "stat_percentile",
+        "=ROUND(PERCENTILE(Stats!D2:D9, 0.25), 6)"
+      ],
+      [
+        "stat_percentile_inc",
+        "=ROUND(PERCENTILE.INC(Stats!D2:D9, 0.75), 6)"
+      ],
+      [
+        "stat_percentile_exc",
+        "=ROUND(PERCENTILE.EXC(Stats!D2:D9, 0.75), 6)"
+      ],
+      [
+        "stat_percentile_exc_err",
+        "=PERCENTILE.EXC(Stats!D2:D9, 0.05)"
+      ],
+      [
+        "stat_quartile",
+        "=ROUND(QUARTILE(Stats!D2:D9, 1), 6)"
+      ],
+      [
+        "stat_quartile_inc",
+        "=ROUND(QUARTILE.INC(Stats!D2:D9, 3), 6)"
+      ],
+      [
+        "stat_quartile_exc",
+        "=ROUND(QUARTILE.EXC(Stats!D2:D9, 3), 6)"
+      ],
+      [
+        "stat_quartile_exc_err",
+        "=QUARTILE.EXC(Stats!D2:D9, 0)"
+      ],
+      [
+        "stat_percentrank",
+        "=PERCENTRANK(Stats!D2:D9, 7)"
+      ],
+      [
+        "stat_percentrank_inc",
+        "=PERCENTRANK.INC(Stats!D2:D9, 6, 4)"
+      ],
+      [
+        "stat_percentrank_exc",
+        "=PERCENTRANK.EXC(Stats!D2:D9, 7, 4)"
+      ],
+      [
+        "stat_geomean",
+        "=ROUND(GEOMEAN(Stats!D2:D9), 6)"
+      ],
+      [
+        "stat_harmean",
+        "=ROUND(HARMEAN(Stats!D2:D9), 6)"
+      ],
+      [
+        "stat_trimmean",
+        "=ROUND(TRIMMEAN(Stats!D2:D9, 0.25), 6)"
+      ],
+      [
+        "stat_mode",
+        "=MODE(Stats!A2:A9)"
+      ],
+      [
+        "stat_mode_sngl",
+        "=MODE.SNGL(Stats!D2:D9)"
+      ],
+      [
+        "stat_mode_na",
+        "=MODE.SNGL(Extra!A2:A5)"
+      ],
+      [
+        "stat_correl",
+        "=ROUND(CORREL(Stats!A2:A9, Stats!B2:B9), 6)"
+      ],
+      [
+        "stat_pearson",
+        "=ROUND(PEARSON(Stats!A2:A9, Stats!B2:B9), 6)"
+      ],
+      [
+        "stat_covar",
+        "=ROUND(COVAR(Stats!A2:A9, Stats!B2:B9), 6)"
+      ],
+      [
+        "stat_covariance_p",
+        "=ROUND(COVARIANCE.P(Stats!A2:A9, Stats!B2:B9), 6)"
+      ],
+      [
+        "stat_covariance_s",
+        "=ROUND(COVARIANCE.S(Stats!A2:A9, Stats!B2:B9), 6)"
+      ],
+      [
+        "stat_slope",
+        "=ROUND(SLOPE(Stats!B2:B9, Stats!A2:A9), 6)"
+      ],
+      [
+        "stat_intercept",
+        "=ROUND(INTERCEPT(Stats!B2:B9, Stats!A2:A9), 6)"
+      ],
+      [
+        "stat_rsq",
+        "=ROUND(RSQ(Stats!B2:B9, Stats!A2:A9), 6)"
+      ],
+      [
+        "stat_steyx",
+        "=ROUND(STEYX(Stats!B2:B9, Stats!A2:A9), 6)"
+      ],
+      [
+        "stat_forecast",
+        "=ROUND(FORECAST(10, Stats!B2:B9, Stats!A2:A9), 6)"
+      ],
+      [
+        "stat_forecast_lin",
+        "=ROUND(FORECAST.LINEAR(10, Stats!B2:B9, Stats!A2:A9), 6)"
+      ],
+      [
+        "stat_standardize",
+        "=ROUND(STANDARDIZE(7, 5, 2), 6)"
+      ],
+      [
+        "stat_norm_dist_cdf",
+        "=ROUND(NORM.DIST(42, 40, 1.5, TRUE), 6)"
+      ],
+      [
+        "stat_norm_dist_pdf",
+        "=ROUND(NORM.DIST(42, 40, 1.5, FALSE), 6)"
+      ],
+      [
+        "stat_normdist_cdf",
+        "=ROUND(NORMDIST(42, 40, 1.5, TRUE), 6)"
+      ],
+      [
+        "stat_normdist_pdf",
+        "=ROUND(NORMDIST(42, 40, 1.5, FALSE), 6)"
+      ],
+      [
+        "stat_norm_s_dist_cdf",
+        "=ROUND(NORM.S.DIST(1.333333, TRUE), 6)"
+      ],
+      [
+        "stat_norm_s_dist_pdf",
+        "=ROUND(NORM.S.DIST(1.333333, FALSE), 6)"
+      ],
+      [
+        "stat_normsdist",
+        "=ROUND(NORMSDIST(1.333333), 6)"
+      ],
+      [
+        "stat_norm_inv",
+        "=ROUND(NORM.INV(0.908789, 40, 1.5), 5)"
+      ],
+      [
+        "stat_norminv",
+        "=ROUND(NORMINV(0.908789, 40, 1.5), 5)"
+      ],
+      [
+        "stat_norm_s_inv",
+        "=ROUND(NORM.S.INV(0.975), 5)"
+      ],
+      [
+        "stat_normsinv",
+        "=ROUND(NORMSINV(0.025), 5)"
+      ],
+      [
+        "stat_combin",
+        "=COMBIN(8, 3)"
+      ],
+      [
+        "stat_combina",
+        "=COMBINA(4, 3)"
+      ],
+      [
+        "stat_permut",
+        "=PERMUT(8, 3)"
+      ],
+      [
+        "stat_permutationa",
+        "=PERMUTATIONA(3, 2)"
+      ],
+      [
+        "stat_factdouble_even",
+        "=FACTDOUBLE(6)"
+      ],
+      [
+        "stat_factdouble_odd",
+        "=FACTDOUBLE(7)"
+      ],
+      [
+        "stat_factdouble_zero",
+        "=FACTDOUBLE(0)"
+      ],
+      [
+        "stat_skew",
+        "=ROUND(SKEW(Stats!D2:D9), 6)"
+      ],
+      [
+        "stat_kurt",
+        "=ROUND(KURT(Stats!D2:D9), 6)"
+      ],
+      [
+        "stat_frequency",
+        "=TEXTJOIN(\",\", TRUE, FREQUENCY(Stats!A2:A9, Stats!E2:E4))"
+      ],
+      [
+        "math_asin",
+        "=ROUND(ASIN(0.5), 6)"
+      ],
+      [
+        "math_acos",
+        "=ROUND(ACOS(0.5), 6)"
+      ],
+      [
+        "math_atan",
+        "=ROUND(ATAN(1), 6)"
+      ],
+      [
+        "math_atan2_q1",
+        "=ROUND(ATAN2(1, 1), 6)"
+      ],
+      [
+        "math_atan2_q2",
+        "=ROUND(ATAN2(-1, 1), 6)"
+      ],
+      [
+        "math_sinh",
+        "=ROUND(SINH(1), 6)"
+      ],
+      [
+        "math_cosh",
+        "=ROUND(COSH(1), 6)"
+      ],
+      [
+        "math_tanh",
+        "=ROUND(TANH(1), 6)"
+      ],
+      [
+        "math_asinh",
+        "=ROUND(ASINH(1.175201), 6)"
+      ],
+      [
+        "math_acosh",
+        "=ROUND(ACOSH(1.543081), 6)"
+      ],
+      [
+        "math_atanh",
+        "=ROUND(ATANH(0.5), 6)"
+      ],
+      [
+        "math_cot",
+        "=ROUND(COT(PI()/4), 6)"
+      ],
+      [
+        "math_csc",
+        "=ROUND(CSC(PI()/6), 6)"
+      ],
+      [
+        "math_sec",
+        "=ROUND(SEC(PI()/3), 6)"
+      ],
+      [
+        "math_gcd_2",
+        "=GCD(24, 36)"
+      ],
+      [
+        "math_gcd_3",
+        "=GCD(24, 36, 42)"
+      ],
+      [
+        "math_lcm_2",
+        "=LCM(6, 8)"
+      ],
+      [
+        "math_lcm_3",
+        "=LCM(6, 8, 9)"
+      ],
+      [
+        "math_even_pos",
+        "=EVEN(1.5)"
+      ],
+      [
+        "math_even_neg",
+        "=EVEN(-1.5)"
+      ],
+      [
+        "math_odd_pos",
+        "=ODD(1.5)"
+      ],
+      [
+        "math_odd_neg",
+        "=ODD(-2)"
+      ],
+      [
+        "math_quotient_pos",
+        "=QUOTIENT(5, 2)"
+      ],
+      [
+        "math_quotient_neg",
+        "=QUOTIENT(-10, 3)"
+      ],
+      [
+        "math_iso_ceil_pos",
+        "=ISO.CEILING(4.3, 2)"
+      ],
+      [
+        "math_iso_ceil_neg",
+        "=ISO.CEILING(-4.3, 2)"
+      ],
+      [
+        "math_iso_ceil_def",
+        "=ISO.CEILING(-4.3)"
+      ],
+      [
+        "math_ceil_prec_pos",
+        "=CEILING.PRECISE(4.3, 2)"
+      ],
+      [
+        "math_ceil_prec_neg",
+        "=CEILING.PRECISE(-4.3, 2)"
+      ],
+      [
+        "math_floor_prec_pos",
+        "=FLOOR.PRECISE(4.3, 2)"
+      ],
+      [
+        "math_floor_prec_neg",
+        "=FLOOR.PRECISE(-4.3, 2)"
+      ],
+      [
+        "math_sumx2my2",
+        "=SUMX2MY2({2,3,9,1,8,7,5}, {6,5,11,7,5,4,4})"
+      ],
+      [
+        "math_sumx2py2",
+        "=SUMX2PY2({2,3,9,1,8,7,5}, {6,5,11,7,5,4,4})"
+      ],
+      [
+        "math_sumxmy2",
+        "=SUMXMY2({2,3,9,1,8,7,5}, {6,5,11,7,5,4,4})"
+      ],
+      [
+        "math_seriessum",
+        "=ROUND(SERIESSUM(2, 0, 1, {1, 2, 3}), 6)"
+      ],
+      [
+        "math_sqrtpi",
+        "=ROUND(SQRTPI(2), 6)"
+      ],
+      [
+        "math_multinomial",
+        "=MULTINOMIAL(2, 3, 4)"
+      ],
+      [
+        "mat_mmult_11",
+        "=INDEX(MMULT(Mat!A1:C2, Mat!D1:E3), 1, 1)"
+      ],
+      [
+        "mat_mmult_22",
+        "=INDEX(MMULT(Mat!A1:C2, Mat!D1:E3), 2, 2)"
+      ],
+      [
+        "mat_mdeterm_2x2",
+        "=ROUND(MDETERM(Mat!A4:B5), 6)"
+      ],
+      [
+        "mat_mdeterm_3x3",
+        "=ROUND(MDETERM(Mat!C4:E6), 6)"
+      ],
+      [
+        "mat_minverse_elem",
+        "=ROUND(INDEX(MINVERSE(Mat!A4:B5), 1, 2), 6)"
+      ],
+      [
+        "mat_minverse_id2",
+        "=ROUND(SUM(MMULT(Mat!A4:B5, MINVERSE(Mat!A4:B5))), 6)"
+      ],
+      [
+        "mat_minverse_id3_diag",
+        "=ROUND(INDEX(MMULT(Mat!C4:E6, MINVERSE(Mat!C4:E6)), 2, 2), 6)"
+      ],
+      [
+        "mat_minverse_id3_off",
+        "=ROUND(INDEX(MMULT(Mat!C4:E6, MINVERSE(Mat!C4:E6)), 1, 2), 6)"
+      ],
+      [
+        "math_agg_avg_ign",
+        "=AGGREGATE(1, 6, Stats!F2:F6)"
+      ],
+      [
+        "math_agg_max_ign",
+        "=AGGREGATE(4, 6, Stats!F2:F6)"
+      ],
+      [
+        "math_agg_sum_ign",
+        "=AGGREGATE(9, 6, Stats!F2:F6)"
+      ],
+      [
+        "math_agg_large_ign",
+        "=AGGREGATE(14, 6, Stats!F2:F6, 2)"
+      ],
+      [
+        "math_agg_small_ign",
+        "=AGGREGATE(15, 6, Stats!F2:F6, 2)"
+      ],
+      [
+        "math_agg_sum_err",
+        "=AGGREGATE(9, 4, Stats!F2:F6)"
+      ],
+      [
+        "eng_base",
+        "=BASE(255, 16)"
+      ],
+      [
+        "eng_base_pad",
+        "=BASE(15, 2, 8)"
+      ],
+      [
+        "eng_decimal",
+        "=DECIMAL(\"FF\", 16)"
+      ],
+      [
+        "eng_bin2dec_pos",
+        "=BIN2DEC(\"1100100\")"
+      ],
+      [
+        "eng_bin2dec_neg",
+        "=BIN2DEC(\"1111111111\")"
+      ],
+      [
+        "eng_dec2bin_pos",
+        "=DEC2BIN(9, 4)"
+      ],
+      [
+        "eng_dec2bin_neg",
+        "=DEC2BIN(-100)"
+      ],
+      [
+        "eng_hex2dec_pos",
+        "=HEX2DEC(\"A5\")"
+      ],
+      [
+        "eng_hex2dec_neg",
+        "=HEX2DEC(\"FFFFFFFFFF\")"
+      ],
+      [
+        "eng_dec2hex_pos",
+        "=DEC2HEX(100, 4)"
+      ],
+      [
+        "eng_dec2hex_neg",
+        "=DEC2HEX(-54)"
+      ],
+      [
+        "eng_oct2dec_pos",
+        "=OCT2DEC(\"54\")"
+      ],
+      [
+        "eng_oct2dec_neg",
+        "=OCT2DEC(\"7777777533\")"
+      ],
+      [
+        "eng_dec2oct_pos",
+        "=DEC2OCT(58, 3)"
+      ],
+      [
+        "eng_dec2oct_neg",
+        "=DEC2OCT(-100)"
+      ],
+      [
+        "eng_roman_classic",
+        "=ROMAN(499, 0)"
+      ],
+      [
+        "eng_roman_concise",
+        "=ROMAN(499, 4)"
+      ],
+      [
+        "eng_roman_year",
+        "=ROMAN(2025)"
+      ],
+      [
+        "eng_arabic_std",
+        "=ARABIC(\"MCMXCIX\")"
+      ],
+      [
+        "eng_arabic_neg",
+        "=ARABIC(\"-xliv\")"
+      ],
+      [
+        "eng_delta_eq",
+        "=DELTA(5, 5)"
+      ],
+      [
+        "eng_delta_ne",
+        "=DELTA(5, 4)"
+      ],
+      [
+        "eng_delta_1arg",
+        "=DELTA(0)"
+      ],
+      [
+        "eng_gestep_ge",
+        "=GESTEP(5, 4)"
+      ],
+      [
+        "eng_gestep_lt",
+        "=GESTEP(3, 4)"
+      ],
+      [
+        "eng_gestep_1arg",
+        "=GESTEP(-1)"
+      ],
+      [
+        "eng_bitand",
+        "=BITAND(13, 25)"
+      ],
+      [
+        "eng_bitor",
+        "=BITOR(23, 10)"
+      ],
+      [
+        "eng_bitxor",
+        "=BITXOR(5, 3)"
+      ],
+      [
+        "eng_bitlshift",
+        "=BITLSHIFT(4, 2)"
+      ],
+      [
+        "eng_bitrshift",
+        "=BITRSHIFT(13, 2)"
+      ],
+      [
+        "ref_lookup_3arg",
+        "=LOOKUP(18, Extra!A2:A5, Extra!B2:B5)"
+      ],
+      [
+        "ref_lookup_2arg",
+        "=LOOKUP(25, Extra!A2:A5)"
+      ],
+      [
+        "ref_address_1",
+        "=ADDRESS(2, 3, 1)"
+      ],
+      [
+        "ref_address_2",
+        "=ADDRESS(2, 3, 2)"
+      ],
+      [
+        "ref_address_3",
+        "=ADDRESS(2, 3, 3)"
+      ],
+      [
+        "ref_address_4",
+        "=ADDRESS(2, 3, 4)"
+      ],
+      [
+        "ref_address_r1c1",
+        "=ADDRESS(2, 3, 1, FALSE)"
+      ],
+      [
+        "ref_address_r1c1_rel",
+        "=ADDRESS(2, 3, 4, FALSE)"
+      ],
+      [
+        "ref_address_sheet",
+        "=ADDRESS(2, 3, 1, TRUE, \"Data\")"
+      ],
+      [
+        "ref_address_sheet_sp",
+        "=ADDRESS(2, 3, 1, TRUE, \"Q1 Sales\")"
+      ],
+      [
+        "ref_formulatext",
+        "=FORMULATEXT(B2)"
+      ],
+      [
+        "ref_formulatext_na",
+        "=FORMULATEXT(Data!A2)"
+      ],
+      [
+        "ref_sheet_cur",
+        "=SHEET()"
+      ],
+      [
+        "ref_sheet_name",
+        "=SHEET(\"Data\")"
+      ],
+      [
+        "ref_sheet_ref",
+        "=SHEET(Extra!A1)"
+      ],
+      [
+        "ref_sheets_all",
+        "=SHEETS()"
+      ],
+      [
+        "ref_sheets_3d",
+        "=SHEETS(Extra:Extra2!A1)"
+      ],
+      [
+        "ref_areas_1",
+        "=AREAS(Data!A1:B2)"
+      ],
+      [
+        "ref_areas_multi",
+        "=AREAS((Data!A1:B2, Data!C3:D4))"
+      ],
+      [
+        "ref_hyperlink_2",
+        "=HYPERLINK(\"https://example.com\", \"Click Here\")"
+      ],
+      [
+        "ref_hyperlink_1",
+        "=HYPERLINK(\"https://example.com\")"
+      ],
+      [
+        "txt_numbervalue_eu",
+        "=NUMBERVALUE(\"1.234,56\", \",\", \".\")"
+      ],
+      [
+        "txt_numbervalue_pct",
+        "=NUMBERVALUE(\"25%\")"
+      ],
+      [
+        "txt_fixed_commas",
+        "=FIXED(1234.567, 2)"
+      ],
+      [
+        "txt_fixed_nocommas",
+        "=FIXED(1234.567, 1, TRUE)"
+      ],
+      [
+        "txt_dollar_pos",
+        "=DOLLAR(1234.567, 2)"
+      ],
+      [
+        "txt_dollar_neg",
+        "=DOLLAR(-1234.5, 2)"
+      ],
+      [
+        "txt_unichar_ascii",
+        "=UNICHAR(65)"
+      ],
+      [
+        "txt_unichar_emoji",
+        "=UNICHAR(128640)"
+      ],
+      [
+        "txt_unicode_ascii",
+        "=UNICODE(\"A\")"
+      ],
+      [
+        "txt_unicode_emoji",
+        "=UNICODE(\"🚀\")"
+      ],
+      [
+        "txt_valuetotext_0",
+        "=VALUETOTEXT(\"hello\", 0)"
+      ],
+      [
+        "txt_valuetotext_1",
+        "=VALUETOTEXT(\"hello\", 1)"
+      ],
+      [
+        "txt_valuetotext_num",
+        "=VALUETOTEXT(42, 1)"
+      ],
+      [
+        "txt_arraytotext_0",
+        "=ARRAYTOTEXT({1,2;3,4}, 0)"
+      ],
+      [
+        "txt_arraytotext_1",
+        "=ARRAYTOTEXT({1,\"a\";TRUE,4}, 1)"
+      ],
+      [
+        "txt_encodeurl",
+        "=ENCODEURL(\"hello world/a&b=1\")"
+      ],
+      [
+        "info_isformula_t",
+        "=ISFORMULA(B2)"
+      ],
+      [
+        "info_isformula_f",
+        "=ISFORMULA(Data!A2)"
+      ],
+      [
+        "info_iseven_t",
+        "=ISEVEN(4)"
+      ],
+      [
+        "info_iseven_f",
+        "=ISEVEN(3.8)"
+      ],
+      [
+        "info_isodd_t",
+        "=ISODD(3)"
+      ],
+      [
+        "info_isodd_neg",
+        "=ISODD(-5.9)"
+      ],
+      [
+        "info_isref_t",
+        "=ISREF(Data!A1)"
+      ],
+      [
+        "info_isref_f",
+        "=ISREF(42)"
+      ],
+      [
+        "o365_wraprows_pad",
+        "=TEXTJOIN(\"|\", FALSE, INDEX(WRAPROWS({1,2,3,4,5}, 2, 0), 3, 1), INDEX(WRAPROWS({1,2,3,4,5}, 2, 0), 3, 2))"
+      ],
+      [
+        "o365_wraprows_na",
+        "=ERROR.TYPE(INDEX(WRAPROWS({1,2,3,4,5}, 2), 3, 2))"
+      ],
+      [
+        "o365_wrapcols_pad",
+        "=TEXTJOIN(\"|\", FALSE, INDEX(WRAPCOLS({1,2,3,4,5}, 2, 99), 1, 3), INDEX(WRAPCOLS({1,2,3,4,5}, 2, 99), 2, 3))"
+      ],
+      [
+        "o365_expand_pad",
+        "=INDEX(EXPAND({1,2;3,4}, 3, 3, 0), 3, 3)"
+      ],
+      [
+        "o365_expand_na",
+        "=ERROR.TYPE(INDEX(EXPAND({1,2;3,4}, 3, 3), 3, 3))"
+      ],
+      [
+        "o365_percentof",
+        "=ROUND(PERCENTOF(Data!B2:B3, Data!B2:B7), 6)"
+      ],
+      [
+        "o365_regextest_t",
+        "=REGEXTEST(\"Order #12345\", \"#[0-9]+\")"
+      ],
+      [
+        "o365_regextest_cs",
+        "=REGEXTEST(\"Hello\", \"hello\")"
+      ],
+      [
+        "o365_regextest_ci",
+        "=REGEXTEST(\"Hello\", \"hello\", 1)"
+      ],
+      [
+        "o365_regexextract_m0",
+        "=REGEXEXTRACT(\"a12 b34 c56\", \"[0-9]+\")"
+      ],
+      [
+        "o365_regexextract_m1",
+        "=TEXTJOIN(\",\", TRUE, REGEXEXTRACT(\"a12 b34 c56\", \"[0-9]+\", 1))"
+      ],
+      [
+        "o365_regexextract_m2",
+        "=TEXTJOIN(\":\", TRUE, REGEXEXTRACT(\"2025-03-10\", \"([0-9]{4})-([0-9]{2})-([0-9]{2})\", 2))"
+      ],
+      [
+        "o365_regexextract_na",
+        "=REGEXEXTRACT(\"abc\", \"[0-9]+\")"
+      ],
+      [
+        "o365_regexreplace_all",
+        "=REGEXREPLACE(\"a1 b2 c3\", \"[0-9]\", \"X\")"
+      ],
+      [
+        "o365_regexreplace_occ",
+        "=REGEXREPLACE(\"a1 b2 c3\", \"[0-9]\", \"X\", 2)"
+      ],
+      [
+        "o365_regexreplace_neg",
+        "=REGEXREPLACE(\"a1 b2 c3\", \"[0-9]\", \"X\", -1)"
+      ],
+      [
+        "o365_regexreplace_ref",
+        "=REGEXREPLACE(\"John Smith\", \"(\\w+) (\\w+)\", \"$2, $1\")"
+      ]
+    ],
+    "Cashflows": [
+      [
+        "dt",
+        "cf",
+        "mirr_cf",
+        "hol"
+      ],
+      [
+        39448,
+        -10000,
+        -120000,
+        45721
+      ],
+      [
+        39508,
+        2750,
+        39000,
+        45726
+      ],
+      [
+        39751,
+        4250,
+        30000,
+        null
+      ],
+      [
+        39859,
+        3250,
+        21000,
+        null
+      ],
+      [
+        39904,
+        2750,
+        37000,
+        null
+      ],
+      [
+        null,
+        null,
+        46000,
+        null
+      ]
+    ],
+    "Stats": [
+      [
+        "x",
+        "y",
+        "mix",
+        "pos",
+        "bins",
+        "errcol"
+      ],
+      [
+        2,
+        3,
+        10,
+        4,
+        3,
+        10
+      ],
+      [
+        4,
+        5,
+        20,
+        5,
+        6,
+        20
+      ],
+      [
+        4,
+        7,
+        "txt",
+        8,
+        9,
+        "=1/0"
+      ],
+      [
+        4,
+        6,
+        true,
+        7,
+        null,
+        30
+      ],
+      [
+        5,
+        8,
+        false,
+        11,
+        null,
+        40
+      ],
+      [
+        5,
+        9,
+        null,
+        4,
+        null,
+        null
+      ],
+      [
+        7,
+        11,
+        30,
+        3,
+        null,
+        null
+      ],
+      [
+        9,
+        15,
+        40,
+        10,
+        null,
+        null
+      ]
+    ],
+    "Mat": [
+      [
+        1,
+        2,
+        3,
+        7,
+        8
+      ],
+      [
+        4,
+        5,
+        6,
+        9,
+        10
+      ],
+      [
+        null,
+        null,
+        null,
+        11,
+        12
+      ],
+      [
+        4,
+        7,
+        1,
+        2,
+        3
+      ],
+      [
+        2,
+        6,
+        0,
+        1,
+        4
+      ],
+      [
+        null,
+        null,
+        5,
+        6,
+        0
+      ]
     ]
   }
 }

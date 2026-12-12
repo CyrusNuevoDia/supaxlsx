@@ -52,7 +52,7 @@ def test_200_plus_corpus_parity_with_ts() -> None:
     ]
     py_wb = supaxlsx.workbook.evaluate(py_sheets)
     py_tests = next(s["rows"] for s in py_wb["sheets"] if s["name"] == "Tests")
-    assert len(py_tests) >= 260  # header + 260+ formulas including Excel 365
+    assert len(py_tests) >= 450  # header + 450+ formulas including Excel 365
 
     # 2. Evaluate identical corpus in TS engine via Bun and compare element-by-element
     ts_script = """
@@ -482,3 +482,187 @@ def test_sparse_1m_sheet_dos_limits_incremental_set_and_semantics() -> None:
     # Break cycle B2 -> scalar
     inc.set_cell("S", 1, 1, 5)
     assert inc.get_cell("S", 0, 3) == 6
+
+
+def test_volatile_functions() -> None:
+    wb = supaxlsx.workbook.evaluate(
+        [
+            Sheet(
+                name="Volatile",
+                header=False,
+                data=[
+                    [
+                        Formula("TODAY()", None),
+                        Formula("NOW()", None),
+                        Formula("TODAY()=INT(NOW())", None),
+                        Formula("RAND()", None),
+                        Formula("RANDBETWEEN(10, 20)", None),
+                    ]
+                ],
+            )
+        ]
+    )
+    row = wb["sheets"][0]["rows"][0]
+    today = row[0]
+    now = row[1]
+    eq_int = row[2]
+    rand = row[3]
+    rand_between = row[4]
+
+    assert isinstance(today, (int, float))
+    assert float(today).is_integer()
+    assert today > 45_000
+    assert isinstance(now, (int, float))
+    assert today <= now < today + 1
+    assert eq_int is True
+    assert isinstance(rand, (int, float))
+    assert 0.0 <= rand < 1.0
+    assert isinstance(rand_between, (int, float))
+    assert float(rand_between).is_integer()
+    assert 10 <= rand_between <= 20
+
+
+def test_implicit_intersection_operator() -> None:
+    wb = supaxlsx.workbook.evaluate(
+        [
+            Sheet(
+                name="Intersect",
+                header=False,
+                data=[
+                    [10, None, 100, 200, 300],
+                    [20, Formula("@A1:A5", None), None, Formula("@C1:E1", None), None],
+                    [30, None, None, None, None],
+                    [40, Formula("@A1:A5*2", None), None, None, None],
+                    [50, None, None, None, None],
+                    [None, None, None, None, None],
+                    [None, None, None, None, None],
+                    [None, Formula("@A1:A5", None), None, None, None],
+                ],
+            )
+        ]
+    )
+    rows = wb["sheets"][0]["rows"]
+    assert rows[1][1] == 20
+    assert rows[1][3] == 200
+    assert rows[3][1] == 80
+    assert _norm_val(rows[7][1]) == "#VALUE!"
+
+
+def test_excel_table_structured_references() -> None:
+    bio = BytesIO()
+    ct = "application/vnd.openxmlformats-"
+    rt = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+    rel_ns = "http://schemas.openxmlformats.org/package/2006/relationships"
+    ss_ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+
+    with zipfile.ZipFile(bio, "w") as zf:
+        zf.writestr(
+            "[Content_Types].xml",
+            '<?xml version="1.0"?>'
+            '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+            f'<Default Extension="rels" ContentType="{ct}'
+            'package.relationships+xml"/>'
+            '<Default Extension="xml" ContentType="application/xml"/>'
+            f'<Override PartName="/xl/workbook.xml" ContentType="{ct}'
+            'officedocument.spreadsheetml.sheet.main+xml"/>'
+            f'<Override PartName="/xl/worksheets/sheet1.xml" ContentType="{ct}'
+            'officedocument.spreadsheetml.worksheet+xml"/>'
+            f'<Override PartName="/xl/tables/table1.xml" ContentType="{ct}'
+            'officedocument.spreadsheetml.table+xml"/>'
+            "</Types>",
+        )
+        zf.writestr(
+            "_rels/.rels",
+            f'<?xml version="1.0"?><Relationships xmlns="{rel_ns}">'
+            f'<Relationship Id="rId1" Type="{rt}/officeDocument" '
+            'Target="xl/workbook.xml"/></Relationships>',
+        )
+        zf.writestr(
+            "xl/_rels/workbook.xml.rels",
+            f'<?xml version="1.0"?><Relationships xmlns="{rel_ns}">'
+            f'<Relationship Id="rId1" Type="{rt}/worksheet" '
+            'Target="worksheets/sheet1.xml"/></Relationships>',
+        )
+        zf.writestr(
+            "xl/workbook.xml",
+            f'<?xml version="1.0"?><workbook xmlns="{ss_ns}" xmlns:r="{rt}">'
+            '<sheets><sheet name="Sales" sheetId="1" r:id="rId1"/></sheets>'
+            "</workbook>",
+        )
+        zf.writestr(
+            "xl/worksheets/_rels/sheet1.xml.rels",
+            f'<?xml version="1.0"?><Relationships xmlns="{rel_ns}">'
+            f'<Relationship Id="rId1" Type="{rt}/table" '
+            'Target="../tables/table1.xml"/></Relationships>',
+        )
+        zf.writestr(
+            "xl/tables/table1.xml",
+            f'<?xml version="1.0"?><table xmlns="{ss_ns}" id="1" name="Table1" '
+            'displayName="Table1" ref="A1:D5" headerRowCount="1" totalsRowCount="1">'
+            '<tableColumns count="4">'
+            '<tableColumn id="1" name="Item"/>'
+            '<tableColumn id="2" name="Qty"/>'
+            '<tableColumn id="3" name="Price"/>'
+            '<tableColumn id="4" name="Total"/>'
+            "</tableColumns></table>",
+        )
+        zf.writestr(
+            "xl/worksheets/sheet1.xml",
+            f'<?xml version="1.0"?><worksheet xmlns="{ss_ns}" xmlns:r="{rt}">'
+            "<sheetData>"
+            '<row r="1">'
+            '<c r="A1" t="inlineStr"><is><t>Item</t></is></c>'
+            '<c r="B1" t="inlineStr"><is><t>Qty</t></is></c>'
+            '<c r="C1" t="inlineStr"><is><t>Price</t></is></c>'
+            '<c r="D1" t="inlineStr"><is><t>Total</t></is></c>'
+            '<c r="F1"><f>SUM(Table1[[#Data],[Total]])</f></c>'
+            "</row>"
+            '<row r="2">'
+            '<c r="A2" t="inlineStr"><is><t>Apple</t></is></c>'
+            '<c r="B2"><v>3</v></c>'
+            '<c r="C2"><v>1.5</v></c>'
+            '<c r="D2"><f>[@Qty]*[@Price]</f></c>'
+            '<c r="F2"><f>Table1[[#Totals],[Total]]</f></c>'
+            "</row>"
+            '<row r="3">'
+            '<c r="A3" t="inlineStr"><is><t>Banana</t></is></c>'
+            '<c r="B3"><v>4</v></c>'
+            '<c r="C3"><v>2</v></c>'
+            '<c r="D3"><f>[@Qty]*[@Price]</f></c>'
+            '<c r="E3"><f>Table1[[#This Row],[Qty]]</f></c>'
+            '<c r="F3"><f>Table1[[#Headers],[Item]]</f></c>'
+            "</row>"
+            '<row r="4">'
+            '<c r="A4" t="inlineStr"><is><t>Cherry</t></is></c>'
+            '<c r="B4"><v>2</v></c>'
+            '<c r="C4"><v>5</v></c>'
+            '<c r="D4"><f>[@Qty]*[@Price]</f></c>'
+            '<c r="F4"><f>SUM(Table1[[Qty]:[Price]])</f></c>'
+            "</row>"
+            '<row r="5">'
+            '<c r="A5" t="inlineStr"><is><t>Total</t></is></c>'
+            '<c r="D5"><f>SUM(Table1[Total])</f></c>'
+            '<c r="F5"><f>INDEX(Table1[Item], 2)</f></c>'
+            "</row>"
+            "</sheetData>"
+            '<tableParts count="1"><tablePart r:id="rId1"/></tableParts>'
+            "</worksheet>",
+        )
+
+    xlsx_bytes = bio.getvalue()
+    eng = FormulaEngine(xlsx_bytes)
+    assert eng.get_cell("Sales", 1, 3) == pytest.approx(4.5)
+    assert eng.get_cell("Sales", 2, 3) == pytest.approx(8.0)
+    assert eng.get_cell("Sales", 3, 3) == pytest.approx(10.0)
+    assert eng.get_cell("Sales", 4, 3) == pytest.approx(22.5)
+    assert eng.get_cell("Sales", 0, 5) == pytest.approx(22.5)
+    assert eng.get_cell("Sales", 1, 5) == pytest.approx(22.5)
+    assert eng.get_cell("Sales", 2, 5) == "Item"
+    assert eng.get_cell("Sales", 3, 5) == pytest.approx(17.5)
+    assert eng.get_cell("Sales", 4, 5) == "Banana"
+    assert eng.get_cell("Sales", 2, 4) == 4
+
+    parsed = supaxlsx.loads(xlsx_bytes, sheet="Sales", evaluate=True, header=False)
+    assert parsed[1][3] == pytest.approx(4.5)
+    assert parsed[4][3] == pytest.approx(22.5)
+    assert parsed[4][5] == "Banana"
