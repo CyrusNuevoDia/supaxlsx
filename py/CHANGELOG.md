@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.0.3](https://github.com/CyrusNuevoDia/supaxlsx/compare/py-v0.0.2...py-v0.0.3) (2026-12-12)
+
+
+### Features
+
+* **py:** expand and optimize Rust formula engine to 504 Excel/365 functions, intersection, eta lambdas, and trim-refs ([6244af3](https://github.com/CyrusNuevoDia/supaxlsx/commit/6244af30c9747ffbfd1c01b8690ecefdae1def4d))
+
+
+### Documentation
+
+* update READMEs for 504-function Excel/365 formula engine parity ([51751da](https://github.com/CyrusNuevoDia/supaxlsx/commit/51751da865bd30370020db7d2f1614a29194058c))
+
 ## [0.0.2](https://github.com/CyrusNuevoDia/supaxlsx/compare/py-v0.0.1...py-v0.0.2) (2026-12-12)
 
 
