@@ -18,6 +18,8 @@ jobs:
   test:
     name: test[${{ matrix.python-version }}]
     runs-on: ubuntu-latest
+    env:
+      UV_PYTHON: ${{ matrix.python-version }}
     strategy:
       fail-fast: false
       matrix:
@@ -66,16 +68,16 @@ jobs:
           - name: ruff[py]
             working-directory: py
             run: |
-              uv run ruff check src tests
-              uv run ruff format --check src tests
+              uv run --no-sync ruff check src tests
+              uv run --no-sync ruff format --check src tests
 
           - name: ty[py]
             working-directory: py
-            run: uv run ty check src tests
+            run: uv run --no-sync ty check src tests
 
           - name: pyright[py]
             working-directory: py
-            run: uv run pyright src tests
+            run: uv run --no-sync pyright src tests
 
           - name: clippy[rs]
             working-directory: py
@@ -84,6 +86,8 @@ jobs:
               PYO3_PYTHON="$PWD/.venv/bin/python" cargo clippy -- -D warnings
 
           - name: test[py]
+            env:
+              UV_NO_SYNC: "1"
             run: just py test
 
   pyodide:

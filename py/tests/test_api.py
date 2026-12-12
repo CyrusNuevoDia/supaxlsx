@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import sys
 from datetime import datetime
 from pathlib import Path
+
+import pytest
 
 import supaxlsx
 from supaxlsx import (
@@ -157,9 +160,12 @@ def test_parallel_multisheet_file_load_workbook(tmp_path: Path) -> None:
         assert sheet_rows[-1] == {"id": 200, "val": f"s{s}_200"}
 
 
+@pytest.mark.skipif(
+    sys.version_info < (3, 15),
+    reason="PEP 814 builtins.frozendict requires Python 3.15+",
+)
 def test_python315_frozendict_roundtrip(tmp_path: Path) -> None:
     import builtins
-    import sys
 
     assert sys.version_info >= (3, 15)
     frozendict_cls = getattr(builtins, "frozendict")
@@ -187,8 +193,6 @@ def test_python315_frozendict_roundtrip(tmp_path: Path) -> None:
 
 
 def test_workbook_roundtrip_and_single_sheet_guard() -> None:
-    import pytest
-
     orig = supaxlsx.workbook.dumps(
         [
             Sheet(name="Alpha", data=[{"id": 1, "label": "x"}]),
