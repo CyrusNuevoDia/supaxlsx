@@ -2,7 +2,7 @@
 
 **`supaxlsx` is the fastest XLSX library for JavaScript — 11.1×–19.2× faster single-sheet parsing, 49.6× faster multi-sheet workbooks, and 6.1×–9.8× faster encoding on Bun and Node, plus 4.6×–7.7× faster in Chrome with 60fps Web Worker encoding and zero dependencies.**
 
-Zero dependencies, ECMA-376 + ZIP64 parsing and encoding, sync and async constant-memory streaming, inline WebAssembly SIMD128 XML scanning, a 310+ function Excel and Excel 365 formula engine with Excel Table structured references, SheetJS and ExcelJS drop-in shims, and a CLI. Tree-shakeable functional exports (`"sideEffects": false`) across Bun, Node, browsers, and Cloudflare `workerd`.
+Zero dependencies, ECMA-376 + ZIP64 parsing and encoding, sync and async constant-memory streaming, inline WebAssembly SIMD128 XML scanning, a 504-function Excel and Excel 365 formula engine with Excel Table structured references, SheetJS and ExcelJS drop-in shims, and a CLI. Tree-shakeable functional exports (`"sideEffects": false`) across Bun, Node, browsers, and Cloudflare `workerd`.
 
 ## Benchmarks
 
@@ -102,7 +102,7 @@ const url = URL.createObjectURL(blob); // ready for <a download="export.xlsx">
 
 ### Native Excel and Excel 365 formula engine
 
-`supaxlsx/formula` implements **310+ Excel and Excel 365 functions** (including `XLOOKUP`, `XNPV`/`XIRR`, `YEARFRAC`, `STDEV*`/`CORREL`/`PERCENTILE*`/`NORM*`, `MMULT`/`MINVERSE`, `AGGREGATE`, `LET`, `LAMBDA`, `MAP`, `REDUCE`, `SCAN`, `FILTER`, `SORT`, `SEQUENCE`, `WRAPROWS`/`WRAPCOLS`/`EXPAND`, ReDoS-safe `REGEXTEST`/`REGEXEXTRACT`/`REGEXREPLACE`, Excel Table structured references `Table1[Col]`/`[@Col]`, `@` implicit intersection, dynamic array spilling `A1#`, and `#SPILL!` conflict detection). On a 50,000-formula multi-sheet DAG, `supaxlsx` evaluates in `26.7 ms` warm (`9.4 ms` full recalc · `5.5 µs` `setCell`) on Bun — **396× faster** than HyperFormula 3.1:
+`supaxlsx/formula` implements **504 Excel and Excel 365 functions** in exact 1-to-1 parity with the Rust engine — covering 100% of real MS Excel functions in HyperFormula 3.1 plus 148 more (`XLOOKUP`, statistical distributions and tests `GAMMA*`/`BETA*`/`CHISQ*`/`T.*`/`F.*`/`BINOM*`/`LINEST`/`FORECAST.ETS*`, engineering `CONVERT`/`IM*`/`BESSEL*`/`ERF*`, bonds and coupons `PRICE`/`YIELD`/`DURATION`/`ODDF*`/`ODDL*`/`COUP*`/`TBILL*`/`XNPV`/`XIRR`, all 12 `D*` database functions, `FILTERXML`, `BAHTTEXT`, `LET`/`LAMBDA`/`MAP`/`REDUCE`/`SCAN`/`BYROW`/`BYCOL`, `FILTER`/`SORT`/`SEQUENCE`/`GROUPBY`/`PIVOTBY`/`TRIMRANGE`, ReDoS-safe `REGEX*`, space range intersection `#NULL!`, eta-reduced lambdas, Excel 365 trim-refs `A1:.B100`, Excel Table structured references `Table1[Col]`/`[@Col]`, `@` implicit intersection, dynamic array spilling `A1#`, and `#SPILL!` conflict detection). On a 50,000-formula multi-sheet DAG, `supaxlsx` evaluates in `27.3 ms` warm (`9.8 ms` full recalc · `5.5 µs` `setCell`) on Bun — **396× faster** than HyperFormula 3.1:
 
 ```ts
 import { bytes, createFormulaEngine } from "supaxlsx/sync";

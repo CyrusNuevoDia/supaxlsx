@@ -2,7 +2,7 @@
 
 **`supaxlsx` is the fastest Python XLSX library — 1.6×–15.2× faster single-sheet reading with lower peak RSS than `fastexcel`/`polars`/`calamine`, 4.1×–7.3× faster multi-sheet workbooks, 13.7×–20.8× faster encoding in 0.4–4.2 MB peak RSS Δ, and 16.2× faster 1M-row streaming writes with 0.21 MB streaming read RSS Δ on CPython 3.15, plus 28.0×–53.9× faster on Pyodide WebAssembly SIMD128 with zero dependencies.**
 
-Built in native Rust (`pyo3` + `zlib-rs` + `memchr` + `fast-float2`) for CPython `3.10–3.15` — including PEP 814 native `builtins.frozendict` and free-threaded `3.14t`/`3.15t` (`gil_used = false`) — and Pyodide WebAssembly SIMD128. Ships a 3-namespace API (`load`/`dump`, `stream.*`, `workbook.*`), a 310+ function Excel and Excel 365 formula engine with Excel Table structured references, `openpyxl` and `python-calamine` drop-in shims, and a CLI with zero runtime Python dependencies (`dependencies = []`).
+Built in native Rust (`pyo3` + `zlib-rs` + `memchr` + `fast-float2`) for CPython `3.10–3.15` — including PEP 814 native `builtins.frozendict` and free-threaded `3.14t`/`3.15t` (`gil_used = false`) — and Pyodide WebAssembly SIMD128. Ships a 3-namespace API (`load`/`dump`, `stream.*`, `workbook.*`), a 504-function Excel and Excel 365 formula engine with Excel Table structured references, `openpyxl` and `python-calamine` drop-in shims, and a CLI with zero runtime Python dependencies (`dependencies = []`).
 
 ## Benchmarks
 
@@ -63,7 +63,7 @@ meta = supaxlsx.workbook.inspect(wb_raw)
 
 ### Native Rust Excel and Excel 365 formula engine
 
-`FormulaEngine` runs natively in Rust with **310+ Excel and Excel 365 functions** (`XLOOKUP`, `XNPV`/`XIRR`, `YEARFRAC`, `STDEV*`/`CORREL`/`PERCENTILE*`/`NORM*`, `MMULT`/`MINVERSE`, `AGGREGATE`, `LET`, `LAMBDA`, `MAP`, `REDUCE`, `SCAN`, `FILTER`, `SORT`, `SEQUENCE`, `WRAPROWS`/`WRAPCOLS`/`EXPAND`, linear-time PikeVM `REGEXTEST`/`REGEXEXTRACT`/`REGEXREPLACE`, Excel Table structured references `Table1[Col]`/`[@Col]`, `@` implicit intersection, spill range `A1#`, and `#SPILL!` conflict detection). On a 50,000-formula multi-sheet DAG, `FormulaEngine` evaluates in `35.6 ms` warm (`4.1 ms` full recalc · `1.0 µs` `set_cell`):
+`FormulaEngine` runs natively in Rust with **504 Excel and Excel 365 functions** in exact 1-to-1 parity with the TypeScript engine — covering 100% of real MS Excel functions in HyperFormula 3.1 plus 148 more (`XLOOKUP`, statistical distributions and tests `GAMMA*`/`BETA*`/`CHISQ*`/`T.*`/`F.*`/`BINOM*`/`LINEST`/`FORECAST.ETS*`, engineering `CONVERT`/`IM*`/`BESSEL*`/`ERF*`, bonds and coupons `PRICE`/`YIELD`/`DURATION`/`ODDF*`/`ODDL*`/`COUP*`/`TBILL*`/`XNPV`/`XIRR`, all 12 `D*` database functions, `FILTERXML`, `BAHTTEXT`, `LET`/`LAMBDA`/`MAP`/`REDUCE`/`SCAN`/`BYROW`/`BYCOL`, `FILTER`/`SORT`/`SEQUENCE`/`GROUPBY`/`PIVOTBY`/`TRIMRANGE`, linear-time PikeVM `REGEX*`, space range intersection `#NULL!`, eta-reduced lambdas, Excel 365 trim-refs `A1:.B100`, Excel Table structured references `Table1[Col]`/`[@Col]`, `@` implicit intersection, spill range `A1#`, and `#SPILL!` conflict detection). On a 50,000-formula multi-sheet DAG, `FormulaEngine` evaluates in `34.7 ms` warm (`4.2 ms` full recalc · `1.0 µs` `set_cell`):
 
 ```python
 from supaxlsx import Formula, FormulaEngine, Sheet
