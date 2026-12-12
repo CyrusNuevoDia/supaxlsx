@@ -1,4 +1,8 @@
+import { BONDS_FN_NAMES, evalBondsFn } from "./fn-bonds";
 import { evalDateFunction } from "./fn-dates";
+import { DISTRIBUTION_FN_NAMES, evalDistributionFn } from "./fn-distributions";
+import { ENGINEERING_FN_NAMES, evalEngineeringFn } from "./fn-engineering";
+import { EXTRA_FN_NAMES, evalExtraFn } from "./fn-extra";
 import { evalFinanceFunction } from "./fn-finance";
 import { evalMathFunction } from "./fn-math";
 import { evalStatsFunction } from "./fn-stats";
@@ -67,6 +71,11 @@ export interface EvalContext {
     c1: number,
     visitor: (val: FormulaScalar, row: number, col: number) => ErrorVal | false | void,
   ) => ErrorVal | null;
+  trimRangeBounds: (
+    ref: ResolvedRange,
+    trimRows: number,
+    trimCols: number,
+  ) => ResolvedRange | ErrorVal;
   isEvalTimedOut?: () => boolean;
 }
 
@@ -215,9 +224,14 @@ type ExternalFnHandler = (
   ctx: EvalContext,
   fnName: string,
   args: ReadonlyArray<FormulaAST>,
-) => FormulaValue | null;
+) => FormulaValue | null | undefined;
 
-const EXTERNAL_FN_DISPATCH: ReadonlyMap<string, ExternalFnHandler> = (() => {
+let externalFnDispatchCache: ReadonlyMap<string, ExternalFnHandler> | undefined;
+
+function getExternalFnDispatch(): ReadonlyMap<string, ExternalFnHandler> {
+  if (externalFnDispatchCache !== undefined) {
+    return externalFnDispatchCache;
+  }
   const m = new Map<string, ExternalFnHandler>();
   const reg = (names: ReadonlyArray<string>, fn: ExternalFnHandler) => {
     for (const name of names) {m.set(name, fn);}
@@ -273,8 +287,13 @@ const EXTERNAL_FN_DISPATCH: ReadonlyMap<string, ExternalFnHandler> = (() => {
     evalTextLookupFunction,
   );
   reg(["REGEXTEST", "REGEXEXTRACT", "REGEXREPLACE"], evalRegexFunction);
+  reg(DISTRIBUTION_FN_NAMES, evalDistributionFn);
+  reg(ENGINEERING_FN_NAMES, evalEngineeringFn);
+  reg(BONDS_FN_NAMES, evalBondsFn);
+  reg(EXTRA_FN_NAMES, evalExtraFn);
+  externalFnDispatchCache = m;
   return m;
-})();
+}
 
 export function wildcardToRegExp(pattern: string): RegExp {
   let rx = "^";
@@ -724,6 +743,44 @@ export function evalStrArg(ctx: EvalContext, ast: FormulaAST | undefined, def?: 
   const s = asScalar(ctx.evalExpr(ast));
   if (s.kind === "empty" && def !== undefined) {return def;}
   return coerceToString(s);
+}
+
+type CallableLambda =
+  | { readonly kind: "lambda"; readonly fn: LambdaVal }
+  | { readonly kind: "eta"; readonly fnName: string };
+
+function resolveCallableArg(ctx: EvalContext, ast: FormulaAST): CallableLambda | ErrorVal {
+  const val = ctx.evalExpr(ast);
+  if (val.kind === "lambda") {
+    return { kind: "lambda", fn: val };
+  }
+  if (val.kind === "error" && val.code === "#NAME?" && ast.type === "name" && !ast.sheet) {
+    return { kind: "eta", fnName: ast.name.toUpperCase() };
+  }
+  return val.kind === "error" ? val : errVal("#VALUE!");
+}
+
+function invokeCallable(
+  ctx: EvalContext,
+  callable: CallableLambda,
+  callArgs: ReadonlyArray<FormulaValue>,
+): FormulaValue {
+  if (callable.kind === "lambda") {
+    return ctx.invokeLambda(callable.fn, callArgs);
+  }
+  const scope = new Map<string, FormulaValue>();
+  const astArgs: Array<FormulaAST> = new Array<FormulaAST>(callArgs.length);
+  for (let i = 0; i < callArgs.length; i++) {
+    const key = `__ETA_${i}`;
+    scope.set(key, callArgs[i]!);
+    astArgs[i] = { type: "name", name: key };
+  }
+  ctx.pushScope(scope);
+  try {
+    return evaluateFunctionCall(ctx, callable.fnName, astArgs);
+  } finally {
+    ctx.popScope();
+  }
 }
 
 export function evaluateFunctionCall(
@@ -2487,8 +2544,8 @@ export function evaluateFunctionCall(
     }
     case "MAP": {
       if (args.length < 2) {return errVal("#VALUE!");}
-      const fnVal = ctx.evalExpr(args.at(-1)!);
-      if (fnVal.kind !== "lambda") {return fnVal.kind === "error" ? fnVal : errVal("#VALUE!");}
+      const fnVal = resolveCallableArg(ctx, args.at(-1)!);
+      if (fnVal.kind === "error") {return fnVal;}
       const mats: Array<ArrayVal> = [];
       let maxRows = 1;
       let maxCols = 1;
@@ -2515,7 +2572,7 @@ export function evaluateFunctionCall(
             const mc = m.cols === 1 ? 0 : c;
             callArgs[k] = m.items[mr * m.cols + mc] ?? EMPTY_VAL;
           }
-          out[r * maxCols + c] = asScalar(ctx.invokeLambda(fnVal, callArgs));
+          out[r * maxCols + c] = asScalar(invokeCallable(ctx, fnVal, callArgs));
           if (ctx.isEvalTimedOut?.()) {return errVal("#CALC!");}
         }
       }
@@ -2524,8 +2581,8 @@ export function evaluateFunctionCall(
     case "REDUCE": {
       if (args.length < 2 || args.length > 3) {return errVal("#VALUE!");}
       const hasInit = args.length === 3;
-      const fnVal = ctx.evalExpr(args.at(-1)!);
-      if (fnVal.kind !== "lambda") {return fnVal.kind === "error" ? fnVal : errVal("#VALUE!");}
+      const fnVal = resolveCallableArg(ctx, args.at(-1)!);
+      if (fnVal.kind === "error") {return fnVal;}
       const arrAst = hasInit ? args[1]! : args[0]!;
       const arr = toArrayValue(ctx, arrAst, true);
       if (arr.kind === "error") {return arr;}
@@ -2533,14 +2590,14 @@ export function evaluateFunctionCall(
         if (arr.items.length === 0) {return errVal("#CALC!");}
         let acc: FormulaValue = arr.items[0]!;
         for (let i = 1; i < arr.items.length; i++) {
-          acc = ctx.invokeLambda(fnVal, [acc, arr.items[i]!]);
+          acc = invokeCallable(ctx, fnVal, [acc, arr.items[i]!]);
           if (ctx.isEvalTimedOut?.()) {return errVal("#CALC!");}
         }
         return acc;
       }
       let acc: FormulaValue = ctx.evalExpr(args[0]!);
       for (const item of arr.items) {
-        acc = ctx.invokeLambda(fnVal, [acc, item]);
+        acc = invokeCallable(ctx, fnVal, [acc, item]);
         if (ctx.isEvalTimedOut?.()) {return errVal("#CALC!");}
       }
       return acc;
@@ -2548,15 +2605,15 @@ export function evaluateFunctionCall(
     case "SCAN": {
       if (args.length < 2 || args.length > 3) {return errVal("#VALUE!");}
       const hasInit = args.length === 3;
-      const fnVal = ctx.evalExpr(args.at(-1)!);
-      if (fnVal.kind !== "lambda") {return fnVal.kind === "error" ? fnVal : errVal("#VALUE!");}
+      const fnVal = resolveCallableArg(ctx, args.at(-1)!);
+      if (fnVal.kind === "error") {return fnVal;}
       const arrAst = hasInit ? args[1]! : args[0]!;
       const arr = toArrayValue(ctx, arrAst, true);
       if (arr.kind === "error") {return arr;}
       let acc: FormulaValue = hasInit ? ctx.evalExpr(args[0]!) : EMPTY_VAL;
       const out: Array<FormulaScalar> = new Array<FormulaScalar>(arr.items.length);
       for (let i = 0; i < arr.items.length; i++) {
-        acc = ctx.invokeLambda(fnVal, [acc, arr.items[i]!]);
+        acc = invokeCallable(ctx, fnVal, [acc, arr.items[i]!]);
         if (ctx.isEvalTimedOut?.()) {return errVal("#CALC!");}
         out[i] = asScalar(acc);
       }
@@ -2566,12 +2623,12 @@ export function evaluateFunctionCall(
       if (args.length !== 2) {return errVal("#VALUE!");}
       const arr = toArrayValue(ctx, args[0]!, true);
       if (arr.kind === "error") {return arr;}
-      const fnVal = ctx.evalExpr(args[1]!);
-      if (fnVal.kind !== "lambda") {return fnVal.kind === "error" ? fnVal : errVal("#VALUE!");}
+      const fnVal = resolveCallableArg(ctx, args[1]!);
+      if (fnVal.kind === "error") {return fnVal;}
       const out: Array<FormulaScalar> = new Array<FormulaScalar>(arr.rows);
       for (let r = 0; r < arr.rows; r++) {
         const rowSlice = arr.items.slice(r * arr.cols, (r + 1) * arr.cols);
-        const res = ctx.invokeLambda(fnVal, [arrVal(1, arr.cols, rowSlice)]);
+        const res = invokeCallable(ctx, fnVal, [arrVal(1, arr.cols, rowSlice)]);
         if (ctx.isEvalTimedOut?.()) {return errVal("#CALC!");}
         if (res.kind === "array" && res.items.length > 1) {return errVal("#CALC!");}
         out[r] = asScalar(res);
@@ -2582,15 +2639,15 @@ export function evaluateFunctionCall(
       if (args.length !== 2) {return errVal("#VALUE!");}
       const arr = toArrayValue(ctx, args[0]!, true);
       if (arr.kind === "error") {return arr;}
-      const fnVal = ctx.evalExpr(args[1]!);
-      if (fnVal.kind !== "lambda") {return fnVal.kind === "error" ? fnVal : errVal("#VALUE!");}
+      const fnVal = resolveCallableArg(ctx, args[1]!);
+      if (fnVal.kind === "error") {return fnVal;}
       const out: Array<FormulaScalar> = new Array<FormulaScalar>(arr.cols);
       for (let c = 0; c < arr.cols; c++) {
         const colSlice: Array<FormulaScalar> = new Array<FormulaScalar>(arr.rows);
         for (let r = 0; r < arr.rows; r++) {
           colSlice[r] = arr.items[r * arr.cols + c] ?? EMPTY_VAL;
         }
-        const res = ctx.invokeLambda(fnVal, [arrVal(arr.rows, 1, colSlice)]);
+        const res = invokeCallable(ctx, fnVal, [arrVal(arr.rows, 1, colSlice)]);
         if (ctx.isEvalTimedOut?.()) {return errVal("#CALC!");}
         if (res.kind === "array" && res.items.length > 1) {return errVal("#CALC!");}
         out[c] = asScalar(res);
@@ -2611,12 +2668,12 @@ export function evaluateFunctionCall(
       if (rows * cols > MAX_ARRAY_CELLS) {
         return errVal("#NUM!");
       }
-      const fnVal = ctx.evalExpr(args[2]!);
-      if (fnVal.kind !== "lambda") {return fnVal.kind === "error" ? fnVal : errVal("#VALUE!");}
+      const fnVal = resolveCallableArg(ctx, args[2]!);
+      if (fnVal.kind === "error") {return fnVal;}
       const out: Array<FormulaScalar> = new Array<FormulaScalar>(rows * cols);
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
-          out[r * cols + c] = asScalar(ctx.invokeLambda(fnVal, [numVal(r + 1), numVal(c + 1)]));
+          out[r * cols + c] = asScalar(invokeCallable(ctx, fnVal, [numVal(r + 1), numVal(c + 1)]));
           if (ctx.isEvalTimedOut?.()) {return errVal("#CALC!");}
         }
       }
@@ -3105,7 +3162,7 @@ export function evaluateFunctionCall(
     }
 
     default: {
-      const handler = EXTERNAL_FN_DISPATCH.get(fnName);
+      const handler = getExternalFnDispatch().get(fnName);
       if (handler === undefined) {return errVal("#NAME?");}
       return handler(ctx, fnName, args) ?? errVal("#NAME?");
     }

@@ -121,6 +121,8 @@ export interface TableRefSpec {
   readonly colEnd: string | null;
 }
 
+export type TrimMode = 1 | 2 | 3;
+
 export type FormulaAST =
   | { readonly type: "lit"; readonly val: FormulaScalar }
   | {
@@ -139,6 +141,7 @@ export type FormulaAST =
       readonly c1: number;
       readonly r0Delta?: number;
       readonly r1Delta?: number;
+      readonly trimMode?: TrimMode;
     }
   | { readonly type: "name"; readonly name: string; readonly sheet?: ParsedSheetRef }
   | { readonly type: "tableRef"; readonly tableName: string | null; readonly spec: TableRefSpec }
@@ -151,6 +154,7 @@ export type FormulaAST =
       readonly op: BinaryOp;
       readonly left: FormulaAST;
       readonly right: FormulaAST;
+      readonly trimMode?: TrimMode;
     }
   | { readonly type: "call"; readonly fn: string; readonly args: Array<FormulaAST> }
   | { readonly type: "invoke"; readonly callee: FormulaAST; readonly args: Array<FormulaAST> }

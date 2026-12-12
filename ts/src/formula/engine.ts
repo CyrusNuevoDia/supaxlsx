@@ -53,6 +53,7 @@ import type {
   ResolvedRange,
   SpillRange,
   TableRefSpec,
+  TrimMode,
 } from "./types";
 
 interface TemplateDepSpec {
@@ -911,6 +912,7 @@ class FormulaEngineImpl implements FormulaEngine {
         }
         return null;
       },
+      trimRangeBounds: (ref, trimRows, trimCols) => this.trimRangeBoundsImpl(ref, trimRows, trimCols),
       isEvalTimedOut: () => this.nodeEvalSteps > MAX_EVAL_STEPS,
     };
     const norm = normalizeSourceSheets(source, options?.date1904);
@@ -1979,6 +1981,12 @@ class FormulaEngineImpl implements FormulaEngine {
         return typeof n === "number" ? numVal(n / 100) : n;
       }
       case "binary":
+        if (ast.op === " " || ast.op === ":") {
+          const resolved = this.resolveRefNode(ast, sheet, row, col);
+          if (!resolved) {return errVal("#VALUE!");}
+          if ("kind" in resolved) {return resolved;}
+          return this.materializeRange(resolved);
+        }
         return this.evalBinary(ast.op, ast.left, ast.right, sheet, row, col);
       case "invoke": {
         const callee = this.evalAST(ast.callee, sheet, row, col);
@@ -2040,7 +2048,7 @@ class FormulaEngineImpl implements FormulaEngine {
       if (!sr) {return errVal("#REF!");}
       const r0 = ast.r0 + (ast.r0Delta ? ast.r0Delta * this.activeRowOffset : 0);
       const r1 = ast.r1 + (ast.r1Delta ? ast.r1Delta * this.activeRowOffset : 0);
-      return {
+      const resolved: ResolvedRange = {
         sheetStart: sr.s0,
         sheetEnd: sr.s1,
         r0,
@@ -2048,6 +2056,9 @@ class FormulaEngineImpl implements FormulaEngine {
         r1,
         c1: ast.c1,
       };
+      return ast.trimMode !== undefined
+        ? this.trimResolvedRange(resolved, ast.trimMode)
+        : resolved;
     }
     if (ast.type === "spill") {
       const target = this.resolveRefNode(ast.target, sheet, row, col);
@@ -2095,7 +2106,7 @@ class FormulaEngineImpl implements FormulaEngine {
       if (!r1 || !r2) {return null;}
       if ("kind" in r1) {return r1;}
       if ("kind" in r2) {return r2;}
-      return {
+      const resolved: ResolvedRange = {
         sheetStart: r1.sheetStart,
         sheetEnd: r1.sheetEnd,
         r0: Math.min(r1.r0, r2.r0),
@@ -2103,6 +2114,9 @@ class FormulaEngineImpl implements FormulaEngine {
         r1: Math.max(r1.r1, r2.r1),
         c1: Math.max(r1.c1, r2.c1),
       };
+      return ast.trimMode !== undefined
+        ? this.trimResolvedRange(resolved, ast.trimMode)
+        : resolved;
     }
     if (ast.type === "binary" && ast.op === " ") {
       const r1 = this.resolveRefNode(ast.left, sheet, row, col);
@@ -2110,6 +2124,9 @@ class FormulaEngineImpl implements FormulaEngine {
       if (!r1 || !r2) {return null;}
       if ("kind" in r1) {return r1;}
       if ("kind" in r2) {return r2;}
+      if (r1.sheetStart !== r2.sheetStart || r1.sheetEnd !== r2.sheetEnd || r1.sheetStart !== r1.sheetEnd) {
+        return errVal("#NULL!");
+      }
       const rr0 = Math.max(r1.r0, r2.r0);
       const cc0 = Math.max(r1.c0, r2.c0);
       const rr1 = Math.min(r1.r1, r2.r1);
@@ -2125,6 +2142,156 @@ class FormulaEngineImpl implements FormulaEngine {
       };
     }
     return null;
+  }
+
+  private trimResolvedRange(ref: ResolvedRange, trimMode: TrimMode): ResolvedRange | ErrorVal {
+    return this.trimRangeBoundsImpl(ref, trimMode, trimMode);
+  }
+
+  private trimRangeBoundsImpl(
+    ref: ResolvedRange,
+    trimRows: number,
+    trimCols: number,
+  ): ResolvedRange | ErrorVal {
+    const sh = this.sheets[ref.sheetStart];
+    if (!sh) {return errVal("#REF!");}
+    const trimLeadR = trimRows === 1 || trimRows === 3;
+    const trimTrailR = trimRows === 2 || trimRows === 3;
+    const trimLeadC = trimCols === 1 || trimCols === 3;
+    const trimTrailC = trimCols === 2 || trimCols === 3;
+
+    let r0 = ref.r0;
+    let c0 = ref.c0;
+    let r1 =
+      trimTrailR || ref.r1 >= 1_000_000
+        ? Math.min(ref.r1, sh.maxRow)
+        : ref.r1;
+    let c1 =
+      trimTrailC || ref.c1 >= 16_000
+        ? Math.min(ref.c1, sh.maxCol)
+        : ref.c1;
+
+    if (r0 > r1 || c0 > c1) {
+      return errVal("#CALC!");
+    }
+
+    const rowHasData = (r: number): boolean => {
+      const page = sh.pages[r >>> PAGE_SHIFT];
+      if (!page) {return false;}
+      const rArr = page[r & PAGE_MASK];
+      if (!rArr || rArr.length <= c0) {return false;}
+      const endC = Math.min(c1, rArr.length - 1);
+      for (let c = c0; c <= endC; c++) {
+        const sc = rArr[c];
+        if (sc !== undefined && sc.kind !== "empty") {
+          return true;
+        }
+      }
+      return false;
+    };
+
+    if (trimLeadR) {
+      const scanMaxR = Math.min(r1, sh.maxRow);
+      while (r0 <= scanMaxR) {
+        if (!sh.pages[r0 >>> PAGE_SHIFT]) {
+          r0 = ((r0 >>> PAGE_SHIFT) + 1) << PAGE_SHIFT;
+          continue;
+        }
+        if (rowHasData(r0)) {break;}
+        r0++;
+      }
+      if (r0 > scanMaxR) {
+        return errVal("#CALC!");
+      }
+    }
+    if (trimTrailR) {
+      while (r1 >= r0) {
+        if (!sh.pages[r1 >>> PAGE_SHIFT]) {
+          r1 = ((r1 >>> PAGE_SHIFT) << PAGE_SHIFT) - 1;
+          continue;
+        }
+        if (rowHasData(r1)) {break;}
+        r1--;
+      }
+      if (r1 < r0) {
+        return errVal("#CALC!");
+      }
+    }
+
+    if (trimLeadC || trimTrailC) {
+      let minC = trimLeadC ? c1 + 1 : c0;
+      let maxC = trimTrailC ? c0 - 1 : c1;
+      const scanMaxR = Math.min(r1, sh.maxRow);
+      const pStart = r0 >>> PAGE_SHIFT;
+      const pEnd = scanMaxR >>> PAGE_SHIFT;
+      outer: for (let pIdx = pStart; pIdx <= pEnd; pIdx++) {
+        const page = sh.pages[pIdx];
+        if (!page) {continue;}
+        const rowLo = pIdx === pStart ? (r0 & PAGE_MASK) : 0;
+        const rowHi = pIdx === pEnd ? (scanMaxR & PAGE_MASK) : PAGE_MASK;
+        for (let slot = rowLo; slot <= rowHi; slot++) {
+          const rArr = page[slot];
+          if (!rArr || rArr.length <= c0) {continue;}
+          const rowEndC = Math.min(c1, rArr.length - 1);
+          if (trimLeadC && minC > c0) {
+            const limitC = Math.min(rowEndC, minC - 1);
+            for (let c = c0; c <= limitC; c++) {
+              const sc = rArr[c];
+              if (sc !== undefined && sc.kind !== "empty") {
+                minC = c;
+                break;
+              }
+            }
+          }
+          if (trimTrailC && maxC < c1) {
+            const limitC = Math.max(c0, maxC + 1);
+            for (let c = rowEndC; c >= limitC; c--) {
+              const sc = rArr[c];
+              if (sc !== undefined && sc.kind !== "empty") {
+                maxC = c;
+                break;
+              }
+            }
+          }
+          if (minC === c0 && maxC === c1) {
+            break outer;
+          }
+        }
+      }
+      if (minC > maxC) {
+        return errVal("#CALC!");
+      }
+      c0 = minC;
+      c1 = maxC;
+    }
+
+    return {
+      sheetStart: ref.sheetStart,
+      sheetEnd: ref.sheetEnd,
+      r0,
+      c0,
+      r1,
+      c1,
+    };
+  }
+
+  private materializeRange(ref: ResolvedRange): FormulaValue {
+    const maxR = ref.r1 >= 1_000_000 ? Math.min(ref.r1, this.sheets[ref.sheetStart]?.maxRow ?? 0) : ref.r1;
+    const maxC = ref.c1 >= 16_000 ? Math.min(ref.c1, this.sheets[ref.sheetStart]?.maxCol ?? 0) : ref.c1;
+    const rows = Math.max(0, maxR - ref.r0 + 1);
+    const cols = Math.max(0, maxC - ref.c0 + 1);
+    if (rows === 1 && cols === 1) {
+      return this.getScalar(ref.sheetStart, ref.r0, ref.c0);
+    }
+    if (rows * cols > MAX_ARRAY_CELLS) {return errVal("#NUM!");}
+    const items: Array<FormulaScalar> = new Array<FormulaScalar>(rows * cols);
+    let idx = 0;
+    for (let r = ref.r0; r <= maxR; r++) {
+      for (let c = ref.c0; c <= maxC; c++) {
+        items[idx++] = this.getScalar(ref.sheetStart, r, c);
+      }
+    }
+    return arrVal(rows, cols, items);
   }
 
   private evalBinary(

@@ -1,6 +1,41 @@
 import type { TokenKind } from "./lexer";
 import { EXCEL_MAX_COLS, EXCEL_MAX_ROWS, EMPTY_VAL, boolVal, errVal, numVal, strVal } from "./types";
-import type { BinaryOp, FormulaAST, FormulaErrorCode, ParsedSheetRef, TableRefQualifier, TableRefSpec } from "./types";
+import type {
+  BinaryOp,
+  FormulaAST,
+  FormulaErrorCode,
+  ParsedSheetRef,
+  TableRefQualifier,
+  TableRefSpec,
+  TrimMode,
+} from "./types";
+
+function trimModeFromColonText(text: string): TrimMode | undefined {
+  if (text === ".:") {return 1;}
+  if (text === ":.") {return 2;}
+  if (text === ".:.") {return 3;}
+  return undefined;
+}
+
+function makeRangeNode(
+  r0: number,
+  c0: number,
+  r1: number,
+  c1: number,
+  sheet: ParsedSheetRef | undefined,
+  trimMode: TrimMode | undefined,
+): FormulaAST {
+  if (sheet !== undefined && trimMode !== undefined) {
+    return { type: "range", sheet, r0, c0, r1, c1, trimMode };
+  }
+  if (sheet !== undefined) {
+    return { type: "range", sheet, r0, c0, r1, c1 };
+  }
+  if (trimMode !== undefined) {
+    return { type: "range", r0, c0, r1, c1, trimMode };
+  }
+  return { type: "range", r0, c0, r1, c1 };
+}
 
 const VALID_ERRORS = new Set<string>([
   "#NULL!",
@@ -343,7 +378,9 @@ class StreamingParser {
           this.idx < len &&
           (this.lastScannedKind === "ident" ||
             this.lastScannedKind === "rparen" ||
-            this.lastScannedKind === "hash")
+            this.lastScannedKind === "hash" ||
+            this.lastScannedKind === "structRef" ||
+            this.lastScannedKind === "num")
         ) {
           slot.kind = "space";
           slot.text = " ";
@@ -481,6 +518,20 @@ class StreamingParser {
         return;
       }
 
+      // Trim-ref operators '.:.' and '.:' (check before number literal '.5')
+      if (c === 0x2e && this.idx + 1 < len && src.charCodeAt(this.idx + 1) === 0x3a) {
+        slot.kind = "colon";
+        if (this.idx + 2 < len && src.charCodeAt(this.idx + 2) === 0x2e) {
+          slot.text = ".:.";
+          this.idx += 3;
+        } else {
+          slot.text = ".:";
+          this.idx += 2;
+        }
+        this.lastScannedKind = "colon";
+        return;
+      }
+
       // Number literal
       if (
         (c >= 48 && c <= 57) ||
@@ -493,7 +544,7 @@ class StreamingParser {
           const ch = src.charCodeAt(this.idx);
           if (ch >= 48 && ch <= 57) {
             this.idx++;
-          } else if (ch === 0x2e && !seenDot) {
+          } else if (ch === 0x2e && !seenDot && !(this.idx + 1 < len && src.charCodeAt(this.idx + 1) === 0x3a)) {
             seenDot = true;
             this.idx++;
           } else if (ch === 0x45 || ch === 0x65) {
@@ -566,8 +617,13 @@ class StreamingParser {
       }
       if (c === 0x3a) {
         slot.kind = "colon";
-        slot.text = ":";
-        this.idx++;
+        if (this.idx + 1 < len && src.charCodeAt(this.idx + 1) === 0x2e) {
+          slot.text = ":.";
+          this.idx += 2;
+        } else {
+          slot.text = ":";
+          this.idx++;
+        }
         this.lastScannedKind = "colon";
         return;
       }
@@ -648,7 +704,7 @@ class StreamingParser {
           if (
             ch === 0x24 ||
             ch === 0x5f ||
-            ch === 0x2e ||
+            (ch === 0x2e && !(this.idx + 1 < len && src.charCodeAt(this.idx + 1) === 0x3a)) ||
             (ch >= 65 && ch <= 90) ||
             (ch >= 97 && ch <= 122) ||
             (ch >= 48 && ch <= 57) ||
@@ -660,7 +716,7 @@ class StreamingParser {
           }
         }
 
-        if (this.idx < len && src.charCodeAt(this.idx) === 0x3a) {
+        if (this.idx < len && src.charCodeAt(this.idx) === 0x3a && !(this.idx + 1 < len && src.charCodeAt(this.idx + 1) === 0x2e)) {
           let j = this.idx + 1;
           while (j < len) {
             const ch = src.charCodeAt(j);
@@ -753,9 +809,33 @@ class StreamingParser {
     while (this.cur.kind === "space") {this.advance();}
   }
 
+  private isRefProducingAST(ast: FormulaAST): boolean {
+    switch (ast.type) {
+      case "cell":
+      case "range":
+      case "name":
+      case "tableRef":
+      case "call":
+      case "invoke":
+      case "spill":
+      case "union":
+        return true;
+      case "binary":
+        return ast.op === ":" || ast.op === " ";
+      default:
+        return false;
+    }
+  }
+
   private canFollowSpaceAsIntersect(): boolean {
     const k = this.cur.kind;
-    return k === "ident" || k === "lparen" || k === "sheetPrefix";
+    if (k === "ident" || k === "lparen" || k === "sheetPrefix" || k === "structRef") {
+      return true;
+    }
+    if (k === "num" && this.nxt.kind === "colon") {
+      return true;
+    }
+    return false;
   }
 
   isEmpty(): boolean {
@@ -789,23 +869,24 @@ class StreamingParser {
           continue;
         }
 
-        // Range operator ':' (tightest binary ref operator, bp 90/91)
+        // Range operator ':' and trim-ref operators '.:', ':.', '.:.' (bp 90/91)
         if (k === "colon") {
           if (90 < minBP) {break;}
+          const trimMode = trimModeFromColonText(this.cur.text);
           this.advance();
           const right = this.parseExpr(91);
-          left = this.combineRange(left, right);
+          left = this.combineRange(left, right, trimMode);
           continue;
         }
 
-        // Intersection operator ' ' (bp 80/81) only if next token starts a primary ref
+        // Intersection operator ' ' (bp 80/81) only if both sides are reference-producing
         if (k === "space") {
-          while (this.cur.kind === "space") {this.advance();}
-          if (!this.canFollowSpaceAsIntersect()) {
-            continue;
-          }
           if (80 < minBP) {
             break;
+          }
+          while (this.cur.kind === "space") {this.advance();}
+          if (!this.isRefProducingAST(left) || !this.canFollowSpaceAsIntersect()) {
+            continue;
           }
           const right = this.parseExpr(81);
           left = { type: "binary", op: " ", left, right };
@@ -849,8 +930,9 @@ class StreamingParser {
     if (k === "num") {
       const nVal = this.cur.num;
       this.advance();
-      // Full-row range N:M (e.g. 1:5)
+      // Full-row range N:M (e.g. 1:5 or 1:.100)
       if (this.cur.kind === "colon") {
+        const trimMode = trimModeFromColonText(this.cur.text);
         const n1 = Math.trunc(nVal) - 1;
         if (n1 >= 0 && n1 < EXCEL_MAX_ROWS && (this.nxt.kind === "num" || this.nxt.kind === "ident")) {
           const n2 =
@@ -860,13 +942,14 @@ class StreamingParser {
           if (n2 !== null && n2 >= 0 && n2 < EXCEL_MAX_ROWS) {
             this.advance(); // ':'
             this.advance(); // M
-            return {
-              type: "range",
-              r0: Math.min(n1, n2),
-              c0: 0,
-              r1: Math.max(n1, n2),
-              c1: EXCEL_MAX_COLS - 1,
-            };
+            return makeRangeNode(
+              Math.min(n1, n2),
+              0,
+              Math.max(n1, n2),
+              EXCEL_MAX_COLS - 1,
+              undefined,
+              trimMode,
+            );
           }
         }
       }
@@ -954,21 +1037,23 @@ class StreamingParser {
         const args = this.parseArgList(upFn);
         return { type: "call", fn: upFn, args };
       }
-      // Full-col range A:C or $A:$C or full-row range $1:$5
+      // Full-col range A:C or $A:$C or full-row range $1:$5 (including trim-ref variants)
       if (this.cur.kind === "colon") {
+        const trimMode = trimModeFromColonText(this.cur.text);
         const c1 = colLettersToZeroBased(ident);
         if (c1 !== null && this.nxt.kind === "ident") {
           const c2 = colLettersToZeroBased(this.nxt.text);
           if (c2 !== null && tryParseCellRefIdent(this.nxt.text) === null) {
             this.advance(); // ':'
             this.advance(); // second col
-            return {
-              type: "range",
-              r0: 0,
-              c0: Math.min(c1, c2),
-              r1: EXCEL_MAX_ROWS - 1,
-              c1: Math.max(c1, c2),
-            };
+            return makeRangeNode(
+              0,
+              Math.min(c1, c2),
+              EXCEL_MAX_ROWS - 1,
+              Math.max(c1, c2),
+              undefined,
+              trimMode,
+            );
           }
         }
         const r1 = rowDigitsToZeroBased(ident);
@@ -980,13 +1065,14 @@ class StreamingParser {
           if (r2 !== null && r2 >= 0 && r2 < EXCEL_MAX_ROWS) {
             this.advance(); // ':'
             this.advance(); // second row
-            return {
-              type: "range",
-              r0: Math.min(r1, r2),
-              c0: 0,
-              r1: Math.max(r1, r2),
-              c1: EXCEL_MAX_COLS - 1,
-            };
+            return makeRangeNode(
+              Math.min(r1, r2),
+              0,
+              Math.max(r1, r2),
+              EXCEL_MAX_COLS - 1,
+              undefined,
+              trimMode,
+            );
           }
         }
       }
@@ -1005,20 +1091,21 @@ class StreamingParser {
       const ident = this.cur.text;
       this.advance();
       if (this.peekKind() === "colon") {
+        const trimMode = trimModeFromColonText(this.cur.text);
         const c1 = colLettersToZeroBased(ident);
         if (c1 !== null && this.peekNextKind() === "ident" && tryParseCellRefIdent(this.nxt.text) === null) {
           const c2 = colLettersToZeroBased(this.nxt.text);
           if (c2 !== null) {
             this.advance();
             this.advance();
-            return {
-              type: "range",
+            return makeRangeNode(
+              0,
+              Math.min(c1, c2),
+              EXCEL_MAX_ROWS - 1,
+              Math.max(c1, c2),
               sheet,
-              r0: 0,
-              c0: Math.min(c1, c2),
-              r1: EXCEL_MAX_ROWS - 1,
-              c1: Math.max(c1, c2),
-            };
+              trimMode,
+            );
           }
         }
         const r1 = rowDigitsToZeroBased(ident);
@@ -1030,14 +1117,14 @@ class StreamingParser {
           if (r2 !== null && r2 >= 0 && r2 < EXCEL_MAX_ROWS) {
             this.advance();
             this.advance();
-            return {
-              type: "range",
+            return makeRangeNode(
+              Math.min(r1, r2),
+              0,
+              Math.max(r1, r2),
+              EXCEL_MAX_COLS - 1,
               sheet,
-              r0: Math.min(r1, r2),
-              c0: 0,
-              r1: Math.max(r1, r2),
-              c1: EXCEL_MAX_COLS - 1,
-            };
+              trimMode,
+            );
           }
         }
       }
@@ -1050,6 +1137,7 @@ class StreamingParser {
     if (this.peekKind() === "num" && this.peekNextKind() === "colon") {
       const n1 = Math.trunc(this.cur.num) - 1;
       this.advance(); // num
+      const trimMode = trimModeFromColonText(this.cur.text);
       this.advance(); // ':'
       if (n1 >= 0 && n1 < EXCEL_MAX_ROWS && (this.peekKind() === "num" || this.peekKind() === "ident")) {
         const n2 =
@@ -1058,14 +1146,14 @@ class StreamingParser {
             : rowDigitsToZeroBased(this.cur.text);
         if (n2 !== null && n2 >= 0 && n2 < EXCEL_MAX_ROWS) {
           this.advance();
-          return {
-            type: "range",
+          return makeRangeNode(
+            Math.min(n1, n2),
+            0,
+            Math.max(n1, n2),
+            EXCEL_MAX_COLS - 1,
             sheet,
-            r0: Math.min(n1, n2),
-            c0: 0,
-            r1: Math.max(n1, n2),
-            c1: EXCEL_MAX_COLS - 1,
-          };
+            trimMode,
+          );
         }
       }
     }
@@ -1131,17 +1219,17 @@ class StreamingParser {
     return { type: "array", rows };
   }
 
-  private combineRange(left: FormulaAST, right: FormulaAST): FormulaAST {
+  private combineRange(left: FormulaAST, right: FormulaAST, trimMode?: TrimMode): FormulaAST {
     if (left.type === "cell" && right.type === "cell") {
       const sheet = left.sheet ?? right.sheet;
       const rMin = Math.min(left.row, right.row);
       const cMin = Math.min(left.col, right.col);
       const rMax = Math.max(left.row, right.row);
       const cMax = Math.max(left.col, right.col);
-      if (sheet) {
-        return { type: "range", sheet, r0: rMin, c0: cMin, r1: rMax, c1: cMax };
-      }
-      return { type: "range", r0: rMin, c0: cMin, r1: rMax, c1: cMax };
+      return makeRangeNode(rMin, cMin, rMax, cMax, sheet, trimMode);
+    }
+    if (trimMode !== undefined) {
+      return { type: "binary", op: ":", left, right, trimMode };
     }
     return { type: "binary", op: ":", left, right };
   }

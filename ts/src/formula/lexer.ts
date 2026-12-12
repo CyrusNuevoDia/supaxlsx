@@ -80,7 +80,7 @@ export function tokenizeFormula(src: string): Array<Token> {
       // Preserve single space token only when adjacent to operands for intersection check
       if (tokens.length > 0 && i < len) {
         const prev = tokens.at(-1)!.kind;
-        if (prev === "ident" || prev === "rparen" || prev === "hash") {
+        if (prev === "ident" || prev === "rparen" || prev === "hash" || prev === "structRef" || prev === "num") {
           tokens.push({ kind: "space", text: " " });
         }
       }
@@ -181,6 +181,18 @@ export function tokenizeFormula(src: string): Array<Token> {
       continue;
     }
 
+    // Trim-ref operators '.:.' and '.:' (check before number literal '.5')
+    if (c === 0x2e && i + 1 < len && src.charCodeAt(i + 1) === 0x3a) {
+      if (i + 2 < len && src.charCodeAt(i + 2) === 0x2e) {
+        tokens.push({ kind: "colon", text: ".:." });
+        i += 3;
+      } else {
+        tokens.push({ kind: "colon", text: ".:" });
+        i += 2;
+      }
+      continue;
+    }
+
     // Number literal
     if ((c >= 48 && c <= 57) || (c === 0x2e && i + 1 < len && src.charCodeAt(i + 1) >= 48 && src.charCodeAt(i + 1) <= 57)) {
       const start = i;
@@ -190,7 +202,7 @@ export function tokenizeFormula(src: string): Array<Token> {
         const ch = src.charCodeAt(i);
         if (ch >= 48 && ch <= 57) {
           i++;
-        } else if (ch === 0x2e && !seenDot) {
+        } else if (ch === 0x2e && !seenDot && !(i + 1 < len && src.charCodeAt(i + 1) === 0x3a)) {
           seenDot = true;
           i++;
         } else if (ch === 0x45 || ch === 0x65) {
@@ -244,8 +256,13 @@ export function tokenizeFormula(src: string): Array<Token> {
       continue;
     }
     if (c === 0x3a) {
-      tokens.push({ kind: "colon", text: ":" });
-      i++;
+      if (i + 1 < len && src.charCodeAt(i + 1) === 0x2e) {
+        tokens.push({ kind: "colon", text: ":." });
+        i += 2;
+      } else {
+        tokens.push({ kind: "colon", text: ":" });
+        i++;
+      }
       continue;
     }
 
@@ -328,7 +345,7 @@ export function tokenizeFormula(src: string): Array<Token> {
         if (
           ch === 0x24 ||
           ch === 0x5f ||
-          ch === 0x2e ||
+          (ch === 0x2e && !(i + 1 < len && src.charCodeAt(i + 1) === 0x3a)) ||
           (ch >= 65 && ch <= 90) ||
           (ch >= 97 && ch <= 122) ||
           (ch >= 48 && ch <= 57) ||
@@ -341,7 +358,7 @@ export function tokenizeFormula(src: string): Array<Token> {
       }
 
       // Check 3D unquoted sheet ref Sheet1:Sheet3!
-      if (i < len && src.charCodeAt(i) === 0x3a) {
+      if (i < len && src.charCodeAt(i) === 0x3a && !(i + 1 < len && src.charCodeAt(i + 1) === 0x2e)) {
         let j = i + 1;
         while (j < len) {
           const ch = src.charCodeAt(j);
