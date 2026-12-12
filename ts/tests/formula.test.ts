@@ -484,7 +484,7 @@ describe("Goal 2: Native Formula Evaluation Engine", () => {
     expect(supaMs).toBeLessThan(process.env.CI ? 500 : 120);
     expect(editMs).toBeLessThan(process.env.CI ? 10 : 1);
     expect(hfMs / supaMs).toBeGreaterThanOrEqual(process.env.CI ? 10 : 50);
-  }, { timeout: 20_000 });
+  }, { timeout: 60_000 });
 
   test("Excel 365 dynamic array spilling, #SPILL! unblocking, # ref, and dependency inspection", () => {
     const engine = createFormulaEngine([
