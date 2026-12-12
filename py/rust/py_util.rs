@@ -32,14 +32,44 @@ unsafe extern "C" {
         value: *mut ffi::PyObject,
         hash: ffi::Py_hash_t,
     ) -> c_int;
-    #[cfg(not(target_arch = "wasm32"))]
-    fn _PyDict_FromItems(
-        keys: *const *mut ffi::PyObject,
-        keys_offset: ffi::Py_ssize_t,
-        values: *const *mut ffi::PyObject,
-        values_offset: ffi::Py_ssize_t,
-        length: ffi::Py_ssize_t,
-    ) -> *mut ffi::PyObject;
+}
+
+type PyDictFromItemsFn = unsafe extern "C" fn(
+    *const *mut ffi::PyObject,
+    ffi::Py_ssize_t,
+    *const *mut ffi::PyObject,
+    ffi::Py_ssize_t,
+    ffi::Py_ssize_t,
+) -> *mut ffi::PyObject;
+
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+fn resolve_py_dict_from_items() -> Option<PyDictFromItemsFn> {
+    use std::ffi::c_void;
+    use std::sync::OnceLock;
+
+    unsafe extern "C" {
+        fn dlsym(handle: *mut c_void, symbol: *const c_char) -> *mut c_void;
+    }
+
+    static CACHED: OnceLock<Option<PyDictFromItemsFn>> = OnceLock::new();
+    *CACHED.get_or_init(|| {
+        #[cfg(target_os = "macos")]
+        let handle = (-2isize) as *mut c_void;
+        #[cfg(target_os = "linux")]
+        let handle = ptr::null_mut();
+
+        let sym = unsafe { dlsym(handle, c"_PyDict_FromItems".as_ptr()) };
+        if sym.is_null() {
+            None
+        } else {
+            Some(unsafe { std::mem::transmute::<*mut c_void, PyDictFromItemsFn>(sym) })
+        }
+    })
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
+fn resolve_py_dict_from_items() -> Option<PyDictFromItemsFn> {
+    None
 }
 
 /// Allocate an empty dict that stays `DICT_KEYS_UNICODE` (unlike `_PyDict_NewPresized`, which creates a 24B/entry generic table).
@@ -55,36 +85,32 @@ pub unsafe fn dict_from_items_unicode(
     keys: &PyHeaderKeys,
     values: &[*mut ffi::PyObject],
 ) -> *mut ffi::PyObject {
-    #[cfg(all(not(windows), not(target_arch = "wasm32")))]
-    {
-        if values.is_empty() {
-            return unsafe { ffi::PyDict_New() };
-        }
-        unsafe {
-            _PyDict_FromItems(
+    if values.is_empty() {
+        return unsafe { ffi::PyDict_New() };
+    }
+    if let Some(from_items) = resolve_py_dict_from_items() {
+        return unsafe {
+            from_items(
                 keys.key_ptrs.as_ptr(),
                 1,
                 values.as_ptr(),
                 1,
                 values.len() as ffi::Py_ssize_t,
             )
-        }
+        };
     }
-    #[cfg(any(windows, target_arch = "wasm32"))]
-    {
-        let d = unsafe { ffi::PyDict_New() };
-        if d.is_null() {
+    let d = unsafe { ffi::PyDict_New() };
+    if d.is_null() {
+        return ptr::null_mut();
+    }
+    for (&(key_ptr, key_hash), &val_ptr) in keys.keys.iter().zip(values.iter()) {
+        let rc = unsafe { dict_set_item_known_hash(d, key_ptr, val_ptr, key_hash) };
+        if rc != 0 {
+            unsafe { ffi::Py_DECREF(d) };
             return ptr::null_mut();
         }
-        for (&(key_ptr, key_hash), &val_ptr) in keys.keys.iter().zip(values.iter()) {
-            let rc = unsafe { dict_set_item_known_hash(d, key_ptr, val_ptr, key_hash) };
-            if rc != 0 {
-                unsafe { ffi::Py_DECREF(d) };
-                return ptr::null_mut();
-            }
-        }
-        d
     }
+    d
 }
 
 #[inline(always)]
