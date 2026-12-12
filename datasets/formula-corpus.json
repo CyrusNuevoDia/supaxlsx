@@ -2282,6 +2282,798 @@
       [
         "o365_regexreplace_ref",
         "=REGEXREPLACE(\"John Smith\", \"(\\w+) (\\w+)\", \"$2, $1\")"
+      ],
+      [
+        "fc_gamma",
+        "=GAMMA(5)"
+      ],
+      [
+        "fc_gammaln",
+        "=GAMMALN(4)"
+      ],
+      [
+        "fc_gammaln_precise",
+        "=GAMMALN.PRECISE(4.5)"
+      ],
+      [
+        "fc_gamma_dist",
+        "=GAMMA.DIST(10, 9, 2, TRUE)"
+      ],
+      [
+        "fc_gammadist",
+        "=GAMMADIST(10, 9, 2, FALSE)"
+      ],
+      [
+        "fc_gamma_inv",
+        "=GAMMA.INV(0.068094, 9, 2)"
+      ],
+      [
+        "fc_gammainv",
+        "=GAMMAINV(0.068094, 9, 2)"
+      ],
+      [
+        "fc_beta_dist",
+        "=BETA.DIST(2, 8, 10, TRUE, 1, 3)"
+      ],
+      [
+        "fc_betadist",
+        "=BETADIST(2, 8, 10, 1, 3)"
+      ],
+      [
+        "fc_beta_inv",
+        "=BETA.INV(0.685470581, 8, 10, 1, 3)"
+      ],
+      [
+        "fc_betainv",
+        "=BETAINV(0.685470581, 8, 10, 1, 3)"
+      ],
+      [
+        "fc_chisq_dist",
+        "=CHISQ.DIST(0.5, 1, TRUE)"
+      ],
+      [
+        "fc_chisq_dist_rt",
+        "=CHISQ.DIST.RT(18.307, 10)"
+      ],
+      [
+        "fc_chidist",
+        "=CHIDIST(18.307, 10)"
+      ],
+      [
+        "fc_chisq_inv",
+        "=CHISQ.INV(0.93, 1)"
+      ],
+      [
+        "fc_chisq_inv_rt",
+        "=CHISQ.INV.RT(0.05, 10)"
+      ],
+      [
+        "fc_chiinv",
+        "=CHIINV(0.05, 10)"
+      ],
+      [
+        "fc_chisq_test",
+        "=CHISQ.TEST(FullCov!A1:B2, FullCov!C1:D2)"
+      ],
+      [
+        "fc_chitest",
+        "=CHITEST(FullCov!A1:B2, FullCov!C1:D2)"
+      ],
+      [
+        "fc_t_dist",
+        "=T.DIST(60, 1, TRUE)"
+      ],
+      [
+        "fc_t_dist_2t",
+        "=T.DIST.2T(1.959999998, 60)"
+      ],
+      [
+        "fc_t_dist_rt",
+        "=T.DIST.RT(1.959999998, 60)"
+      ],
+      [
+        "fc_tdist",
+        "=TDIST(1.959999998, 60, 2)"
+      ],
+      [
+        "fc_t_inv",
+        "=T.INV(0.75, 2)"
+      ],
+      [
+        "fc_t_inv_2t",
+        "=T.INV.2T(0.05464493, 60)"
+      ],
+      [
+        "fc_tinv",
+        "=TINV(0.05464493, 60)"
+      ],
+      [
+        "fc_t_test",
+        "=T.TEST(FullCov!A3:I3, FullCov!A4:I4, 2, 1)"
+      ],
+      [
+        "fc_ttest",
+        "=TTEST(FullCov!A3:I3, FullCov!A4:I4, 2, 2)"
+      ],
+      [
+        "fc_f_dist",
+        "=F.DIST(15.20686486, 6, 4, TRUE)"
+      ],
+      [
+        "fc_f_dist_rt",
+        "=F.DIST.RT(15.20686486, 6, 4)"
+      ],
+      [
+        "fc_fdist",
+        "=FDIST(15.20686486, 6, 4)"
+      ],
+      [
+        "fc_f_inv",
+        "=F.INV(0.01, 6, 4)"
+      ],
+      [
+        "fc_f_inv_rt",
+        "=F.INV.RT(0.01, 6, 4)"
+      ],
+      [
+        "fc_finv",
+        "=FINV(0.01, 6, 4)"
+      ],
+      [
+        "fc_f_test",
+        "=F.TEST(FullCov!A3:I3, FullCov!A4:I4)"
+      ],
+      [
+        "fc_ftest",
+        "=FTEST(FullCov!A3:I3, FullCov!A4:I4)"
+      ],
+      [
+        "fc_binom_dist",
+        "=BINOM.DIST(6, 10, 0.5, FALSE)"
+      ],
+      [
+        "fc_binomdist",
+        "=BINOMDIST(6, 10, 0.5, TRUE)"
+      ],
+      [
+        "fc_binom_dist_range",
+        "=BINOM.DIST.RANGE(10, 0.5, 4, 6)"
+      ],
+      [
+        "fc_binom_inv",
+        "=BINOM.INV(6, 0.5, 0.75)"
+      ],
+      [
+        "fc_critbinom",
+        "=CRITBINOM(6, 0.5, 0.75)"
+      ],
+      [
+        "fc_negbinom_dist",
+        "=NEGBINOM.DIST(10, 5, 0.25, FALSE)"
+      ],
+      [
+        "fc_negbinomdist",
+        "=NEGBINOMDIST(10, 5, 0.25)"
+      ],
+      [
+        "fc_hypgeom_dist",
+        "=HYPGEOM.DIST(1, 4, 8, 20, FALSE)"
+      ],
+      [
+        "fc_hypgeomdist",
+        "=HYPGEOMDIST(1, 4, 8, 20)"
+      ],
+      [
+        "fc_poisson_dist",
+        "=POISSON.DIST(2, 5, TRUE)"
+      ],
+      [
+        "fc_poisson",
+        "=POISSON(2, 5, FALSE)"
+      ],
+      [
+        "fc_expon_dist",
+        "=EXPON.DIST(0.2, 10, TRUE)"
+      ],
+      [
+        "fc_expondist",
+        "=EXPONDIST(0.2, 10, FALSE)"
+      ],
+      [
+        "fc_weibull_dist",
+        "=WEIBULL.DIST(105, 20, 100, TRUE)"
+      ],
+      [
+        "fc_weibull",
+        "=WEIBULL(105, 20, 100, FALSE)"
+      ],
+      [
+        "fc_lognorm_dist",
+        "=LOGNORM.DIST(4, 3.5, 1.2, TRUE)"
+      ],
+      [
+        "fc_lognormdist",
+        "=LOGNORMDIST(4, 3.5, 1.2)"
+      ],
+      [
+        "fc_lognorm_inv",
+        "=LOGNORM.INV(0.039084, 3.5, 1.2)"
+      ],
+      [
+        "fc_loginv",
+        "=LOGINV(0.039084, 3.5, 1.2)"
+      ],
+      [
+        "fc_phi",
+        "=PHI(0.75)"
+      ],
+      [
+        "fc_gauss",
+        "=GAUSS(2)"
+      ],
+      [
+        "fc_confidence",
+        "=CONFIDENCE(0.05, 2.5, 50)"
+      ],
+      [
+        "fc_confidence_norm",
+        "=CONFIDENCE.NORM(0.05, 2.5, 50)"
+      ],
+      [
+        "fc_confidence_t",
+        "=CONFIDENCE.T(0.05, 1, 50)"
+      ],
+      [
+        "fc_fisher",
+        "=FISHER(0.75)"
+      ],
+      [
+        "fc_fisherinv",
+        "=FISHERINV(0.972955)"
+      ],
+      [
+        "fc_z_test",
+        "=Z.TEST(FullCov!A3:I3, 4)"
+      ],
+      [
+        "fc_ztest",
+        "=ZTEST(FullCov!A3:I3, 4, 2)"
+      ],
+      [
+        "fc_prob",
+        "=PROB(FullCov!A5:D5, FullCov!A6:D6, 1, 3)"
+      ],
+      [
+        "fc_skew_p",
+        "=SKEW.P(FullCov!A3:I3)"
+      ],
+      [
+        "fc_mode_mult",
+        "=TEXTJOIN(\",\", TRUE, MODE.MULT(FullCov!A7:I7))"
+      ],
+      [
+        "fc_linest",
+        "=INDEX(LINEST(FullCov!A9:E9, FullCov!A8:E8), 1, 1)"
+      ],
+      [
+        "fc_logest",
+        "=INDEX(LOGEST(FullCov!A11:D11, FullCov!A10:D10), 1, 1)"
+      ],
+      [
+        "fc_trend",
+        "=TREND(FullCov!A9:E9, FullCov!A8:E8, 6)"
+      ],
+      [
+        "fc_growth",
+        "=GROWTH(FullCov!A11:D11, FullCov!A10:D10, 5)"
+      ],
+      [
+        "fc_forecast_ets",
+        "=ROUND(FORECAST.ETS(13, FullCov!A18:L18, FullCov!A17:L17, 0), 0)"
+      ],
+      [
+        "fc_forecast_ets_confint",
+        "=FORECAST.ETS.CONFINT(13, FullCov!A19:L19, FullCov!A17:L17, 0.95, 4)>=0"
+      ],
+      [
+        "fc_forecast_ets_season",
+        "=FORECAST.ETS.SEASONALITY(FullCov!A19:L19, FullCov!A17:L17)"
+      ],
+      [
+        "fc_forecast_ets_stat",
+        "=AND(FORECAST.ETS.STAT(FullCov!A19:L19, FullCov!A17:L17, 1, 4)>=0, FORECAST.ETS.STAT(FullCov!A19:L19, FullCov!A17:L17, 1, 4)<=1)"
+      ],
+      [
+        "fc_complex",
+        "=COMPLEX(3, 4)"
+      ],
+      [
+        "fc_imabs",
+        "=IMABS(\"3+4i\")"
+      ],
+      [
+        "fc_imaginary",
+        "=IMAGINARY(\"3+4i\")"
+      ],
+      [
+        "fc_imargument",
+        "=IMARGUMENT(\"3+4i\")"
+      ],
+      [
+        "fc_imconjugate",
+        "=IMCONJUGATE(\"3+4i\")"
+      ],
+      [
+        "fc_imcos",
+        "=IMREAL(IMCOS(\"1+i\"))"
+      ],
+      [
+        "fc_imcosh",
+        "=IMREAL(IMCOSH(\"1+i\"))"
+      ],
+      [
+        "fc_imcot",
+        "=IMREAL(IMCOT(\"4+3i\"))"
+      ],
+      [
+        "fc_imcsc",
+        "=IMREAL(IMCSC(\"4+3i\"))"
+      ],
+      [
+        "fc_imcsch",
+        "=IMREAL(IMCSCH(\"4+3i\"))"
+      ],
+      [
+        "fc_imdiv",
+        "=IMDIV(\"-238+240i\", \"10+24i\")"
+      ],
+      [
+        "fc_imexp",
+        "=IMREAL(IMEXP(\"1+i\"))"
+      ],
+      [
+        "fc_imln",
+        "=IMREAL(IMLN(\"3+4i\"))"
+      ],
+      [
+        "fc_imlog10",
+        "=IMREAL(IMLOG10(\"3+4i\"))"
+      ],
+      [
+        "fc_imlog2",
+        "=IMREAL(IMLOG2(\"3+4i\"))"
+      ],
+      [
+        "fc_impower",
+        "=IMREAL(IMPOWER(\"2+3i\", 3))"
+      ],
+      [
+        "fc_improduct",
+        "=IMPRODUCT(\"3+4i\", \"5-3i\")"
+      ],
+      [
+        "fc_imreal",
+        "=IMREAL(\"3+4i\")"
+      ],
+      [
+        "fc_imsec",
+        "=IMREAL(IMSEC(\"4+3i\"))"
+      ],
+      [
+        "fc_imsech",
+        "=IMREAL(IMSECH(\"4+3i\"))"
+      ],
+      [
+        "fc_imsin",
+        "=IMREAL(IMSIN(\"4+3i\"))"
+      ],
+      [
+        "fc_imsinh",
+        "=IMREAL(IMSINH(\"4+3i\"))"
+      ],
+      [
+        "fc_imsqrt",
+        "=IMREAL(IMSQRT(\"1+i\"))"
+      ],
+      [
+        "fc_imsub",
+        "=IMSUB(\"13+4i\", \"5+3i\")"
+      ],
+      [
+        "fc_imsum",
+        "=IMSUM(\"3+4i\", \"5-3i\")"
+      ],
+      [
+        "fc_imtan",
+        "=IMREAL(IMTAN(\"4+3i\"))"
+      ],
+      [
+        "fc_besseli",
+        "=BESSELI(1.5, 1)"
+      ],
+      [
+        "fc_besselj",
+        "=BESSELJ(1.9, 2)"
+      ],
+      [
+        "fc_besselk",
+        "=BESSELK(1.5, 1)"
+      ],
+      [
+        "fc_bessely",
+        "=BESSELY(2.5, 1)"
+      ],
+      [
+        "fc_erf",
+        "=ERF(0.745)"
+      ],
+      [
+        "fc_erf_precise",
+        "=ERF.PRECISE(0.745)"
+      ],
+      [
+        "fc_erfc",
+        "=ERFC(1)"
+      ],
+      [
+        "fc_erfc_precise",
+        "=ERFC.PRECISE(1)"
+      ],
+      [
+        "fc_bin2hex",
+        "=BIN2HEX(\"11111011\", 4)"
+      ],
+      [
+        "fc_bin2oct",
+        "=BIN2OCT(\"1001\", 3)"
+      ],
+      [
+        "fc_hex2bin",
+        "=HEX2BIN(\"F\", 8)"
+      ],
+      [
+        "fc_hex2oct",
+        "=HEX2OCT(\"F\", 3)"
+      ],
+      [
+        "fc_oct2bin",
+        "=OCT2BIN(\"3\", 3)"
+      ],
+      [
+        "fc_oct2hex",
+        "=OCT2HEX(\"100\", 4)"
+      ],
+      [
+        "fc_convert_temp",
+        "=CONVERT(100, \"C\", \"F\")"
+      ],
+      [
+        "fc_convert_dist",
+        "=CONVERT(1, \"mi\", \"km\")"
+      ],
+      [
+        "fc_convert_bin",
+        "=CONVERT(1, \"Gibyte\", \"Mibyte\")"
+      ],
+      [
+        "fc_convert_na",
+        "=CONVERT(1, \"m\", \"kg\")"
+      ],
+      [
+        "fc_tbilleq",
+        "=TBILLEQ(DATE(2008,3,31), DATE(2008,6,1), 0.0914)"
+      ],
+      [
+        "fc_tbillprice",
+        "=TBILLPRICE(DATE(2008,3,31), DATE(2008,6,1), 0.09)"
+      ],
+      [
+        "fc_tbillyield",
+        "=TBILLYIELD(DATE(2008,3,31), DATE(2008,6,1), 98.45)"
+      ],
+      [
+        "fc_disc",
+        "=DISC(DATE(2007,1,25), DATE(2007,6,15), 97.975, 100, 2)"
+      ],
+      [
+        "fc_intrate",
+        "=INTRATE(DATE(2008,2,15), DATE(2008,5,15), 1000000, 1014420, 2)"
+      ],
+      [
+        "fc_received",
+        "=RECEIVED(DATE(2008,2,15), DATE(2008,5,15), 1000000, 0.0575, 2)"
+      ],
+      [
+        "fc_pricedisc",
+        "=PRICEDISC(DATE(2008,2,16), DATE(2008,3,1), 0.0525, 100, 2)"
+      ],
+      [
+        "fc_yielddisc",
+        "=YIELDDISC(DATE(2008,2,16), DATE(2008,3,1), 99.795, 100, 2)"
+      ],
+      [
+        "fc_pricemat",
+        "=PRICEMAT(DATE(2024,2,15), DATE(2024,5,15), DATE(2024,1,15), 0.06, 0.05, 2)"
+      ],
+      [
+        "fc_yieldmat",
+        "=YIELDMAT(DATE(2024,2,15), DATE(2024,5,15), DATE(2024,1,15), 0.06, PRICEMAT(DATE(2024,2,15), DATE(2024,5,15), DATE(2024,1,15), 0.06, 0.05, 2), 2)"
+      ],
+      [
+        "fc_accrint",
+        "=ACCRINT(DATE(2008,3,1), DATE(2008,8,31), DATE(2008,5,1), 0.1, 1000, 2, 0)"
+      ],
+      [
+        "fc_accrintm",
+        "=ACCRINTM(DATE(2008,4,1), DATE(2008,6,15), 0.1, 1000, 3)"
+      ],
+      [
+        "fc_dollarde",
+        "=DOLLARDE(1.02, 16)"
+      ],
+      [
+        "fc_dollarfr",
+        "=DOLLARFR(1.125, 16)"
+      ],
+      [
+        "fc_fvschedule",
+        "=FVSCHEDULE(1, FullCov!A12:C12)"
+      ],
+      [
+        "fc_ispmt",
+        "=ISPMT(0.1/12, 1, 36, 8000000)"
+      ],
+      [
+        "fc_pduration",
+        "=PDURATION(0.025, 2000, 2200)"
+      ],
+      [
+        "fc_rri",
+        "=RRI(96, 10000, 11000)"
+      ],
+      [
+        "fc_vdb",
+        "=VDB(2400, 300, 10, 1, 3)"
+      ],
+      [
+        "fc_amordegrc",
+        "=AMORDEGRC(2400, DATE(2008,8,19), DATE(2008,12,31), 300, 1, 0.15, 1)"
+      ],
+      [
+        "fc_amorlinc",
+        "=AMORLINC(2400, DATE(2008,8,19), DATE(2008,12,31), 300, 1, 0.15, 1)"
+      ],
+      [
+        "fc_coupdaybs",
+        "=COUPDAYBS(DATE(2011,1,25), DATE(2011,11,15), 2, 1)"
+      ],
+      [
+        "fc_coupdays",
+        "=COUPDAYS(DATE(2011,1,25), DATE(2011,11,15), 2, 1)"
+      ],
+      [
+        "fc_coupdaysnc",
+        "=COUPDAYSNC(DATE(2011,1,25), DATE(2011,11,15), 2, 1)"
+      ],
+      [
+        "fc_coupncd",
+        "=COUPNCD(DATE(2011,1,25), DATE(2011,11,15), 2, 1)"
+      ],
+      [
+        "fc_coupnum",
+        "=COUPNUM(DATE(2011,1,25), DATE(2011,11,15), 2, 1)"
+      ],
+      [
+        "fc_couppcd",
+        "=COUPPCD(DATE(2011,1,25), DATE(2011,11,15), 2, 1)"
+      ],
+      [
+        "fc_price",
+        "=PRICE(DATE(2024,1,1), DATE(2029,1,1), 0.06, 0.08, 100, 2, 0)"
+      ],
+      [
+        "fc_yield",
+        "=YIELD(DATE(2024,1,1), DATE(2029,1,1), 0.06, PRICE(DATE(2024,1,1), DATE(2029,1,1), 0.06, 0.08, 100, 2, 0), 100, 2, 0)"
+      ],
+      [
+        "fc_duration",
+        "=DURATION(DATE(2024,1,1), DATE(2029,1,1), 0.06, 0.08, 2, 0)"
+      ],
+      [
+        "fc_mduration",
+        "=MDURATION(DATE(2024,1,1), DATE(2029,1,1), 0.06, 0.08, 2, 0)"
+      ],
+      [
+        "fc_oddfprice",
+        "=ODDFPRICE(DATE(2024,2,1), DATE(2025,5,1), DATE(2024,1,1), DATE(2024,5,1), 0.06, 0.05, 100, 2, 0)"
+      ],
+      [
+        "fc_oddfyield",
+        "=ODDFYIELD(DATE(2024,2,1), DATE(2025,5,1), DATE(2024,1,1), DATE(2024,5,1), 0.06, ODDFPRICE(DATE(2024,2,1), DATE(2025,5,1), DATE(2024,1,1), DATE(2024,5,1), 0.06, 0.05, 100, 2, 0), 100, 2, 0)"
+      ],
+      [
+        "fc_oddlprice",
+        "=ODDLPRICE(DATE(2024,2,1), DATE(2024,5,1), DATE(2024,1,1), 0.06, 0.05, 100, 2, 0)"
+      ],
+      [
+        "fc_oddlyield",
+        "=ODDLYIELD(DATE(2024,2,1), DATE(2024,5,1), DATE(2024,1,1), 0.06, ODDLPRICE(DATE(2024,2,1), DATE(2024,5,1), DATE(2024,1,1), 0.06, 0.05, 100, 2, 0), 100, 2, 0)"
+      ],
+      [
+        "fc_daverage",
+        "=DAVERAGE(FullCov!A13:D16, \"Yield\", FullCov!F13:G14)"
+      ],
+      [
+        "fc_dcount",
+        "=DCOUNT(FullCov!A13:D16, \"Age\", FullCov!F13:G14)"
+      ],
+      [
+        "fc_dcounta",
+        "=DCOUNTA(FullCov!A13:D16, \"Tree\", FullCov!F13:G14)"
+      ],
+      [
+        "fc_dget",
+        "=DGET(FullCov!A13:D16, \"Yield\", FullCov!I13:I14)"
+      ],
+      [
+        "fc_dmax",
+        "=DMAX(FullCov!A13:D16, \"Height\", FullCov!F13:G14)"
+      ],
+      [
+        "fc_dmin",
+        "=DMIN(FullCov!A13:D16, \"Height\", FullCov!F13:G14)"
+      ],
+      [
+        "fc_dproduct",
+        "=DPRODUCT(FullCov!A13:D16, \"Yield\", FullCov!F13:G14)"
+      ],
+      [
+        "fc_dstdev",
+        "=DSTDEV(FullCov!A13:D16, \"Yield\", FullCov!F13:G14)"
+      ],
+      [
+        "fc_dstdevp",
+        "=DSTDEVP(FullCov!A13:D16, \"Yield\", FullCov!F13:G14)"
+      ],
+      [
+        "fc_dsum",
+        "=DSUM(FullCov!A13:D16, \"Yield\", FullCov!F13:G14)"
+      ],
+      [
+        "fc_dvar",
+        "=DVAR(FullCov!A13:D16, \"Yield\", FullCov!F13:G14)"
+      ],
+      [
+        "fc_dvarp",
+        "=DVARP(FullCov!A13:D16, \"Yield\", FullCov!F13:G14)"
+      ],
+      [
+        "fc_acot",
+        "=ACOT(2)"
+      ],
+      [
+        "fc_acoth",
+        "=ACOTH(6)"
+      ],
+      [
+        "fc_coth",
+        "=COTH(2)"
+      ],
+      [
+        "fc_csch",
+        "=CSCH(1.5)"
+      ],
+      [
+        "fc_sech",
+        "=SECH(1.5)"
+      ],
+      [
+        "fc_munit",
+        "=SUM(MUNIT(3))"
+      ],
+      [
+        "fc_randarray",
+        "=ROWS(RANDARRAY(3, 2, 10, 20, TRUE))"
+      ],
+      [
+        "fc_ecma_ceiling",
+        "=ECMA.CEILING(-4.3, 1)"
+      ],
+      [
+        "fc_lenb",
+        "=LENB(\"abc\")"
+      ],
+      [
+        "fc_leftb",
+        "=LEFTB(\"abcdef\", 3)"
+      ],
+      [
+        "fc_rightb",
+        "=RIGHTB(\"abcdef\", 2)"
+      ],
+      [
+        "fc_midb",
+        "=MIDB(\"abcdef\", 2, 3)"
+      ],
+      [
+        "fc_findb",
+        "=FINDB(\"c\", \"abcdef\")"
+      ],
+      [
+        "fc_searchb",
+        "=SEARCHB(\"CD\", \"abcdef\")"
+      ],
+      [
+        "fc_replaceb",
+        "=REPLACEB(\"abcdef\", 2, 3, \"XY\")"
+      ],
+      [
+        "fc_asc",
+        "=ASC(\"ＡＢＣ１２３\")"
+      ],
+      [
+        "fc_dbcs",
+        "=DBCS(\"ABC123\")"
+      ],
+      [
+        "fc_jis",
+        "=JIS(\"ABC123\")"
+      ],
+      [
+        "fc_bahttext",
+        "=BAHTTEXT(1234)"
+      ],
+      [
+        "fc_cell_row",
+        "=CELL(\"row\", FullCov!B1)"
+      ],
+      [
+        "fc_info_recalc",
+        "=INFO(\"recalc\")"
+      ],
+      [
+        "fc_filterxml",
+        "=FILTERXML(\"<r><n>10</n><n>20</n></r>\", \"//n[2]\")"
+      ],
+      [
+        "fc_trimrange",
+        "=ROWS(TRIMRANGE(FullCov!E20:F25))"
+      ],
+      [
+        "fc_groupby",
+        "=INDEX(GROUPBY(FullCov!A21:A25, FullCov!C21:C25, SUM, 0, 0), 1, 2)"
+      ],
+      [
+        "fc_pivotby",
+        "=INDEX(PIVOTBY(FullCov!A21:A25, FullCov!B21:B25, FullCov!C21:C25, SUM, 0, 0, , 0), 2, 2)"
+      ],
+      [
+        "fc_intersect_sum",
+        "=SUM(FullCov!A26:C29 FullCov!B27:D28)"
+      ],
+      [
+        "fc_intersect_null",
+        "=FullCov!A26:B27 FullCov!C28:D29"
+      ],
+      [
+        "fc_eta_byrow",
+        "=TEXTJOIN(\",\", TRUE, BYROW(FullCov!F26:H28, SUM))"
+      ],
+      [
+        "fc_eta_map",
+        "=SUM(MAP(FullCov!F26:H28, ABS))"
+      ],
+      [
+        "fc_eta_reduce",
+        "=REDUCE(0, FullCov!F26:H26, SUM)"
+      ],
+      [
+        "fc_trimref_trail",
+        "=ROWS(FullCov!E20:.E25)"
+      ],
+      [
+        "fc_trimref_both",
+        "=SUM(FullCov!E20.:.F25)"
       ]
     ],
     "Cashflows": [
@@ -2444,6 +3236,266 @@
         5,
         6,
         0
+      ]
+    ],
+    "FullCov": [
+      [
+        58,
+        35,
+        45.35,
+        47.65
+      ],
+      [
+        11,
+        25,
+        17.56,
+        18.44
+      ],
+      [
+        3,
+        4,
+        5,
+        8,
+        9,
+        1,
+        2,
+        4,
+        5
+      ],
+      [
+        6,
+        19,
+        3,
+        2,
+        14,
+        4,
+        5,
+        17,
+        1
+      ],
+      [
+        0,
+        1,
+        2,
+        3
+      ],
+      [
+        0.2,
+        0.3,
+        0.1,
+        0.4
+      ],
+      [
+        1,
+        2,
+        3,
+        4,
+        3,
+        2,
+        1,
+        2,
+        3
+      ],
+      [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      [
+        2,
+        4,
+        5,
+        4,
+        5
+      ],
+      [
+        1,
+        2,
+        3,
+        4
+      ],
+      [
+        6,
+        18,
+        54,
+        162
+      ],
+      [
+        0.09,
+        0.11,
+        0.1
+      ],
+      [
+        "Tree",
+        "Height",
+        "Age",
+        "Yield",
+        null,
+        "Tree",
+        "Height",
+        null,
+        "Tree"
+      ],
+      [
+        "Apple",
+        18,
+        20,
+        14,
+        null,
+        "Apple",
+        ">10",
+        null,
+        "Cherry"
+      ],
+      [
+        "Cherry",
+        13,
+        14,
+        9,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      [
+        "Apple",
+        14,
+        15,
+        10,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      [
+        10,
+        20,
+        30,
+        40,
+        50,
+        60,
+        70,
+        80,
+        90,
+        100,
+        110,
+        120
+      ],
+      [
+        110,
+        105,
+        125,
+        120,
+        150,
+        145,
+        165,
+        160,
+        190,
+        185,
+        205,
+        200
+      ],
+      [
+        "Region",
+        "Prod",
+        "Sales",
+        null,
+        null,
+        null
+      ],
+      [
+        "East",
+        "A",
+        10,
+        null,
+        10,
+        20
+      ],
+      [
+        "West",
+        "A",
+        20,
+        null,
+        30,
+        40
+      ],
+      [
+        "East",
+        "B",
+        30,
+        null,
+        50,
+        60
+      ],
+      [
+        "West",
+        "B",
+        40,
+        null,
+        null,
+        null
+      ],
+      [
+        "East",
+        "A",
+        50,
+        null,
+        null,
+        null
+      ],
+      [
+        1,
+        2,
+        3,
+        4,
+        null,
+        1,
+        -2,
+        3
+      ],
+      [
+        5,
+        6,
+        7,
+        8,
+        null,
+        -4,
+        5,
+        -6
+      ],
+      [
+        9,
+        10,
+        11,
+        12,
+        null,
+        7,
+        -8,
+        9
+      ],
+      [
+        13,
+        14,
+        15,
+        16
       ]
     ]
   }
