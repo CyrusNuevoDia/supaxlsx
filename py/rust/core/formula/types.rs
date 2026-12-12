@@ -156,6 +156,10 @@ pub enum FnModule {
     Stats,
     Math,
     TextLookup,
+    Distributions,
+    Engineering,
+    Bonds,
+    Extra,
 }
 
 #[derive(Clone, Debug)]

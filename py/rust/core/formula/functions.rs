@@ -366,6 +366,198 @@ fn lookup_builtin_fn(name: &str) -> Option<(&'static str, FnModule)> {
         "REGEXTEST" => ("REGEXTEST", FnModule::TextLookup),
         "REGEXEXTRACT" => ("REGEXEXTRACT", FnModule::TextLookup),
         "REGEXREPLACE" => ("REGEXREPLACE", FnModule::TextLookup),
+        // Distributions (75)
+        "GAMMA" => ("GAMMA", FnModule::Distributions),
+        "GAMMALN" => ("GAMMALN", FnModule::Distributions),
+        "GAMMALN.PRECISE" => ("GAMMALN.PRECISE", FnModule::Distributions),
+        "GAMMA.DIST" => ("GAMMA.DIST", FnModule::Distributions),
+        "GAMMADIST" => ("GAMMADIST", FnModule::Distributions),
+        "GAMMA.INV" => ("GAMMA.INV", FnModule::Distributions),
+        "GAMMAINV" => ("GAMMAINV", FnModule::Distributions),
+        "BETA.DIST" => ("BETA.DIST", FnModule::Distributions),
+        "BETADIST" => ("BETADIST", FnModule::Distributions),
+        "BETA.INV" => ("BETA.INV", FnModule::Distributions),
+        "BETAINV" => ("BETAINV", FnModule::Distributions),
+        "CHISQ.DIST" => ("CHISQ.DIST", FnModule::Distributions),
+        "CHISQ.DIST.RT" => ("CHISQ.DIST.RT", FnModule::Distributions),
+        "CHIDIST" => ("CHIDIST", FnModule::Distributions),
+        "CHISQ.INV" => ("CHISQ.INV", FnModule::Distributions),
+        "CHISQ.INV.RT" => ("CHISQ.INV.RT", FnModule::Distributions),
+        "CHIINV" => ("CHIINV", FnModule::Distributions),
+        "CHISQ.TEST" => ("CHISQ.TEST", FnModule::Distributions),
+        "CHITEST" => ("CHITEST", FnModule::Distributions),
+        "T.DIST" => ("T.DIST", FnModule::Distributions),
+        "T.DIST.2T" => ("T.DIST.2T", FnModule::Distributions),
+        "T.DIST.RT" => ("T.DIST.RT", FnModule::Distributions),
+        "TDIST" => ("TDIST", FnModule::Distributions),
+        "T.INV" => ("T.INV", FnModule::Distributions),
+        "T.INV.2T" => ("T.INV.2T", FnModule::Distributions),
+        "TINV" => ("TINV", FnModule::Distributions),
+        "T.TEST" => ("T.TEST", FnModule::Distributions),
+        "TTEST" => ("TTEST", FnModule::Distributions),
+        "F.DIST" => ("F.DIST", FnModule::Distributions),
+        "F.DIST.RT" => ("F.DIST.RT", FnModule::Distributions),
+        "FDIST" => ("FDIST", FnModule::Distributions),
+        "F.INV" => ("F.INV", FnModule::Distributions),
+        "F.INV.RT" => ("F.INV.RT", FnModule::Distributions),
+        "FINV" => ("FINV", FnModule::Distributions),
+        "F.TEST" => ("F.TEST", FnModule::Distributions),
+        "FTEST" => ("FTEST", FnModule::Distributions),
+        "BINOM.DIST" => ("BINOM.DIST", FnModule::Distributions),
+        "BINOMDIST" => ("BINOMDIST", FnModule::Distributions),
+        "BINOM.DIST.RANGE" => ("BINOM.DIST.RANGE", FnModule::Distributions),
+        "BINOM.INV" => ("BINOM.INV", FnModule::Distributions),
+        "CRITBINOM" => ("CRITBINOM", FnModule::Distributions),
+        "NEGBINOM.DIST" => ("NEGBINOM.DIST", FnModule::Distributions),
+        "NEGBINOMDIST" => ("NEGBINOMDIST", FnModule::Distributions),
+        "HYPGEOM.DIST" => ("HYPGEOM.DIST", FnModule::Distributions),
+        "HYPGEOMDIST" => ("HYPGEOMDIST", FnModule::Distributions),
+        "POISSON.DIST" => ("POISSON.DIST", FnModule::Distributions),
+        "POISSON" => ("POISSON", FnModule::Distributions),
+        "EXPON.DIST" => ("EXPON.DIST", FnModule::Distributions),
+        "EXPONDIST" => ("EXPONDIST", FnModule::Distributions),
+        "WEIBULL.DIST" => ("WEIBULL.DIST", FnModule::Distributions),
+        "WEIBULL" => ("WEIBULL", FnModule::Distributions),
+        "LOGNORM.DIST" => ("LOGNORM.DIST", FnModule::Distributions),
+        "LOGNORMDIST" => ("LOGNORMDIST", FnModule::Distributions),
+        "LOGNORM.INV" => ("LOGNORM.INV", FnModule::Distributions),
+        "LOGINV" => ("LOGINV", FnModule::Distributions),
+        "PHI" => ("PHI", FnModule::Distributions),
+        "GAUSS" => ("GAUSS", FnModule::Distributions),
+        "CONFIDENCE" => ("CONFIDENCE", FnModule::Distributions),
+        "CONFIDENCE.NORM" => ("CONFIDENCE.NORM", FnModule::Distributions),
+        "CONFIDENCE.T" => ("CONFIDENCE.T", FnModule::Distributions),
+        "FISHER" => ("FISHER", FnModule::Distributions),
+        "FISHERINV" => ("FISHERINV", FnModule::Distributions),
+        "Z.TEST" => ("Z.TEST", FnModule::Distributions),
+        "ZTEST" => ("ZTEST", FnModule::Distributions),
+        "PROB" => ("PROB", FnModule::Distributions),
+        "SKEW.P" => ("SKEW.P", FnModule::Distributions),
+        "MODE.MULT" => ("MODE.MULT", FnModule::Distributions),
+        "LINEST" => ("LINEST", FnModule::Distributions),
+        "LOGEST" => ("LOGEST", FnModule::Distributions),
+        "TREND" => ("TREND", FnModule::Distributions),
+        "GROWTH" => ("GROWTH", FnModule::Distributions),
+        "FORECAST.ETS" => ("FORECAST.ETS", FnModule::Distributions),
+        "FORECAST.ETS.CONFINT" => ("FORECAST.ETS.CONFINT", FnModule::Distributions),
+        "FORECAST.ETS.SEASONALITY" => ("FORECAST.ETS.SEASONALITY", FnModule::Distributions),
+        "FORECAST.ETS.STAT" => ("FORECAST.ETS.STAT", FnModule::Distributions),
+        // Engineering (41)
+        "COMPLEX" => ("COMPLEX", FnModule::Engineering),
+        "IMABS" => ("IMABS", FnModule::Engineering),
+        "IMAGINARY" => ("IMAGINARY", FnModule::Engineering),
+        "IMARGUMENT" => ("IMARGUMENT", FnModule::Engineering),
+        "IMCONJUGATE" => ("IMCONJUGATE", FnModule::Engineering),
+        "IMCOS" => ("IMCOS", FnModule::Engineering),
+        "IMCOSH" => ("IMCOSH", FnModule::Engineering),
+        "IMCOT" => ("IMCOT", FnModule::Engineering),
+        "IMCSC" => ("IMCSC", FnModule::Engineering),
+        "IMCSCH" => ("IMCSCH", FnModule::Engineering),
+        "IMDIV" => ("IMDIV", FnModule::Engineering),
+        "IMEXP" => ("IMEXP", FnModule::Engineering),
+        "IMLN" => ("IMLN", FnModule::Engineering),
+        "IMLOG10" => ("IMLOG10", FnModule::Engineering),
+        "IMLOG2" => ("IMLOG2", FnModule::Engineering),
+        "IMPOWER" => ("IMPOWER", FnModule::Engineering),
+        "IMPRODUCT" => ("IMPRODUCT", FnModule::Engineering),
+        "IMREAL" => ("IMREAL", FnModule::Engineering),
+        "IMSEC" => ("IMSEC", FnModule::Engineering),
+        "IMSECH" => ("IMSECH", FnModule::Engineering),
+        "IMSIN" => ("IMSIN", FnModule::Engineering),
+        "IMSINH" => ("IMSINH", FnModule::Engineering),
+        "IMSQRT" => ("IMSQRT", FnModule::Engineering),
+        "IMSUB" => ("IMSUB", FnModule::Engineering),
+        "IMSUM" => ("IMSUM", FnModule::Engineering),
+        "IMTAN" => ("IMTAN", FnModule::Engineering),
+        "BESSELI" => ("BESSELI", FnModule::Engineering),
+        "BESSELJ" => ("BESSELJ", FnModule::Engineering),
+        "BESSELK" => ("BESSELK", FnModule::Engineering),
+        "BESSELY" => ("BESSELY", FnModule::Engineering),
+        "ERF" => ("ERF", FnModule::Engineering),
+        "ERF.PRECISE" => ("ERF.PRECISE", FnModule::Engineering),
+        "ERFC" => ("ERFC", FnModule::Engineering),
+        "ERFC.PRECISE" => ("ERFC.PRECISE", FnModule::Engineering),
+        "BIN2HEX" => ("BIN2HEX", FnModule::Engineering),
+        "BIN2OCT" => ("BIN2OCT", FnModule::Engineering),
+        "HEX2BIN" => ("HEX2BIN", FnModule::Engineering),
+        "HEX2OCT" => ("HEX2OCT", FnModule::Engineering),
+        "OCT2BIN" => ("OCT2BIN", FnModule::Engineering),
+        "OCT2HEX" => ("OCT2HEX", FnModule::Engineering),
+        "CONVERT" => ("CONVERT", FnModule::Engineering),
+        // Bonds (35)
+        "TBILLEQ" => ("TBILLEQ", FnModule::Bonds),
+        "TBILLPRICE" => ("TBILLPRICE", FnModule::Bonds),
+        "TBILLYIELD" => ("TBILLYIELD", FnModule::Bonds),
+        "DISC" => ("DISC", FnModule::Bonds),
+        "INTRATE" => ("INTRATE", FnModule::Bonds),
+        "RECEIVED" => ("RECEIVED", FnModule::Bonds),
+        "PRICEDISC" => ("PRICEDISC", FnModule::Bonds),
+        "YIELDDISC" => ("YIELDDISC", FnModule::Bonds),
+        "PRICEMAT" => ("PRICEMAT", FnModule::Bonds),
+        "YIELDMAT" => ("YIELDMAT", FnModule::Bonds),
+        "ACCRINT" => ("ACCRINT", FnModule::Bonds),
+        "ACCRINTM" => ("ACCRINTM", FnModule::Bonds),
+        "DOLLARDE" => ("DOLLARDE", FnModule::Bonds),
+        "DOLLARFR" => ("DOLLARFR", FnModule::Bonds),
+        "FVSCHEDULE" => ("FVSCHEDULE", FnModule::Bonds),
+        "ISPMT" => ("ISPMT", FnModule::Bonds),
+        "PDURATION" => ("PDURATION", FnModule::Bonds),
+        "RRI" => ("RRI", FnModule::Bonds),
+        "VDB" => ("VDB", FnModule::Bonds),
+        "AMORDEGRC" => ("AMORDEGRC", FnModule::Bonds),
+        "AMORLINC" => ("AMORLINC", FnModule::Bonds),
+        "COUPDAYBS" => ("COUPDAYBS", FnModule::Bonds),
+        "COUPDAYS" => ("COUPDAYS", FnModule::Bonds),
+        "COUPDAYSNC" => ("COUPDAYSNC", FnModule::Bonds),
+        "COUPNCD" => ("COUPNCD", FnModule::Bonds),
+        "COUPNUM" => ("COUPNUM", FnModule::Bonds),
+        "COUPPCD" => ("COUPPCD", FnModule::Bonds),
+        "PRICE" => ("PRICE", FnModule::Bonds),
+        "YIELD" => ("YIELD", FnModule::Bonds),
+        "DURATION" => ("DURATION", FnModule::Bonds),
+        "MDURATION" => ("MDURATION", FnModule::Bonds),
+        "ODDFPRICE" => ("ODDFPRICE", FnModule::Bonds),
+        "ODDFYIELD" => ("ODDFYIELD", FnModule::Bonds),
+        "ODDLPRICE" => ("ODDLPRICE", FnModule::Bonds),
+        "ODDLYIELD" => ("ODDLYIELD", FnModule::Bonds),
+        // Extra (37)
+        "DAVERAGE" => ("DAVERAGE", FnModule::Extra),
+        "DCOUNT" => ("DCOUNT", FnModule::Extra),
+        "DCOUNTA" => ("DCOUNTA", FnModule::Extra),
+        "DGET" => ("DGET", FnModule::Extra),
+        "DMAX" => ("DMAX", FnModule::Extra),
+        "DMIN" => ("DMIN", FnModule::Extra),
+        "DPRODUCT" => ("DPRODUCT", FnModule::Extra),
+        "DSTDEV" => ("DSTDEV", FnModule::Extra),
+        "DSTDEVP" => ("DSTDEVP", FnModule::Extra),
+        "DSUM" => ("DSUM", FnModule::Extra),
+        "DVAR" => ("DVAR", FnModule::Extra),
+        "DVARP" => ("DVARP", FnModule::Extra),
+        "ACOT" => ("ACOT", FnModule::Extra),
+        "ACOTH" => ("ACOTH", FnModule::Extra),
+        "COTH" => ("COTH", FnModule::Extra),
+        "CSCH" => ("CSCH", FnModule::Extra),
+        "SECH" => ("SECH", FnModule::Extra),
+        "MUNIT" => ("MUNIT", FnModule::Extra),
+        "RANDARRAY" => ("RANDARRAY", FnModule::Extra),
+        "ECMA.CEILING" => ("ECMA.CEILING", FnModule::Extra),
+        "LENB" => ("LENB", FnModule::Extra),
+        "LEFTB" => ("LEFTB", FnModule::Extra),
+        "RIGHTB" => ("RIGHTB", FnModule::Extra),
+        "MIDB" => ("MIDB", FnModule::Extra),
+        "FINDB" => ("FINDB", FnModule::Extra),
+        "SEARCHB" => ("SEARCHB", FnModule::Extra),
+        "REPLACEB" => ("REPLACEB", FnModule::Extra),
+        "ASC" => ("ASC", FnModule::Extra),
+        "DBCS" => ("DBCS", FnModule::Extra),
+        "JIS" => ("JIS", FnModule::Extra),
+        "BAHTTEXT" => ("BAHTTEXT", FnModule::Extra),
+        "CELL" => ("CELL", FnModule::Extra),
+        "INFO" => ("INFO", FnModule::Extra),
+        "FILTERXML" => ("FILTERXML", FnModule::Extra),
+        "TRIMRANGE" => ("TRIMRANGE", FnModule::Extra),
+        "GROUPBY" => ("GROUPBY", FnModule::Extra),
+        "PIVOTBY" => ("PIVOTBY", FnModule::Extra),
         _ => return None,
     })
 }
@@ -864,8 +1056,16 @@ pub(super) fn clamp_range(host: &dyn EvalHost, r: ResolvedRange) -> ResolvedRang
         sheet_end: r.sheet_end,
         r0: r.r0,
         c0: r.c0,
-        r1: r.r1.min(max_r.max(0) as usize),
-        c1: r.c1.min(max_c.max(0) as usize),
+        r1: if r.r1 >= 1_000_000 {
+            r.r1.min(max_r.max(0) as usize)
+        } else {
+            r.r1
+        },
+        c1: if r.c1 >= 16_000 {
+            r.c1.min(max_c.max(0) as usize)
+        } else {
+            r.c1
+        },
     }
 }
 
@@ -1233,6 +1433,12 @@ pub fn evaluate_function(host: &mut dyn EvalHost, target: &FnTarget, args: &[Ast
             }
             FnModule::TextLookup => super::fn_text_lookup::eval_text_lookup_fn(host, name, args)
                 .unwrap_or(Err(FormulaError::Name)),
+            FnModule::Distributions => {
+                super::fn_distributions::eval_distribution_fn(host, name, args)
+            }
+            FnModule::Engineering => super::fn_engineering::eval_engineering_fn(host, name, args),
+            FnModule::Bonds => super::fn_bonds::eval_bonds_fn(host, name, args),
+            FnModule::Extra => super::fn_extra::eval_extra_fn(host, name, args),
         },
         FnTarget::Dynamic(_) => Err(FormulaError::Name),
     };
@@ -2855,17 +3061,38 @@ fn evaluate_function_inner(
             if args.len() != 1 {
                 return Err(FormulaError::Value);
             }
-            let v = host.eval_expr(&args[0]).into_scalar();
-            if let FormulaScalar::Str(s) = v {
-                let clean = s.trim().replace([',', '$'], "");
-                if let Some(p) = clean.strip_suffix('%') {
-                    let f = p.trim().parse::<f64>().map_err(|_| FormulaError::Value)?;
-                    return Ok(num_val(f / 100.0));
+            let parse_one = |v: &FormulaScalar| -> FormulaScalar {
+                if let FormulaScalar::Str(s) = v {
+                    let clean = s.trim().replace([',', '$'], "");
+                    if let Some(p) = clean.strip_suffix('%') {
+                        return match p.trim().parse::<f64>() {
+                            Ok(f) if f.is_finite() => FormulaScalar::Number(f / 100.0),
+                            _ => FormulaScalar::Error(FormulaError::Value),
+                        };
+                    }
+                    return match clean.parse::<f64>() {
+                        Ok(f) if f.is_finite() => FormulaScalar::Number(f),
+                        _ => FormulaScalar::Error(FormulaError::Value),
+                    };
                 }
-                let f = clean.parse::<f64>().map_err(|_| FormulaError::Value)?;
-                return Ok(num_val(f));
+                match coerce_to_number(v) {
+                    Ok(n) if n.is_finite() => FormulaScalar::Number(if n == 0.0 { 0.0 } else { n }),
+                    Ok(_) => FormulaScalar::Error(FormulaError::Num),
+                    Err(e) => FormulaScalar::Error(e),
+                }
+            };
+            match host.eval_expr(&args[0]) {
+                FormulaValue::Array(arr) => {
+                    let items = arr.items.iter().map(parse_one).collect();
+                    Ok(FormulaValue::Array(ArrayVal {
+                        rows: arr.rows,
+                        cols: arr.cols,
+                        items,
+                    }))
+                }
+                FormulaValue::Scalar(v) => Ok(FormulaValue::Scalar(parse_one(&v))),
+                FormulaValue::Lambda(_) => Err(FormulaError::Value),
             }
-            Ok(num_val(coerce_to_number(&v)?))
         }
         "TEXT" => {
             if args.len() != 2 {
@@ -3449,11 +3676,7 @@ fn evaluate_function_inner(
             if args.len() < 2 {
                 return Err(FormulaError::Value);
             }
-            let lam = match host.eval_expr(args.last().unwrap()) {
-                FormulaValue::Lambda(l) => l,
-                FormulaValue::Scalar(FormulaScalar::Error(e)) => return Err(e),
-                _ => return Err(FormulaError::Value),
-            };
+            let lam = resolve_callable(host, args.last().unwrap())?;
             let mut mats = Vec::with_capacity(args.len() - 1);
             let mut max_rows = 1usize;
             let mut max_cols = 1usize;
@@ -3483,7 +3706,7 @@ fn evaluate_function_inner(
                             .unwrap_or(FormulaScalar::Empty);
                         call_args.push(FormulaValue::Scalar(sc));
                     }
-                    items.push(host.invoke_lambda(&lam, call_args).into_scalar());
+                    items.push(invoke_callable(host, &lam, call_args).into_scalar());
                     if host.is_eval_timed_out() {
                         return Err(FormulaError::Calc);
                     }
@@ -3500,11 +3723,7 @@ fn evaluate_function_inner(
                 return Err(FormulaError::Value);
             }
             let has_init = args.len() == 3;
-            let lam = match host.eval_expr(args.last().unwrap()) {
-                FormulaValue::Lambda(l) => l,
-                FormulaValue::Scalar(FormulaScalar::Error(e)) => return Err(e),
-                _ => return Err(FormulaError::Value),
-            };
+            let lam = resolve_callable(host, args.last().unwrap())?;
             let arr = to_lambda_array_val(host, if has_init { &args[1] } else { &args[0] })?;
             if fn_name == "REDUCE" {
                 if !has_init {
@@ -3513,7 +3732,7 @@ fn evaluate_function_inner(
                     }
                     let mut acc = FormulaValue::Scalar(arr.items[0].clone());
                     for item in arr.items.into_iter().skip(1) {
-                        acc = host.invoke_lambda(&lam, vec![acc, FormulaValue::Scalar(item)]);
+                        acc = invoke_callable(host, &lam, vec![acc, FormulaValue::Scalar(item)]);
                         if host.is_eval_timed_out() {
                             return Err(FormulaError::Calc);
                         }
@@ -3522,7 +3741,7 @@ fn evaluate_function_inner(
                 }
                 let mut acc = host.eval_expr(&args[0]);
                 for item in arr.items {
-                    acc = host.invoke_lambda(&lam, vec![acc, FormulaValue::Scalar(item)]);
+                    acc = invoke_callable(host, &lam, vec![acc, FormulaValue::Scalar(item)]);
                     if host.is_eval_timed_out() {
                         return Err(FormulaError::Calc);
                     }
@@ -3536,7 +3755,7 @@ fn evaluate_function_inner(
             };
             let mut out = Vec::with_capacity(arr.items.len());
             for item in arr.items {
-                acc = host.invoke_lambda(&lam, vec![acc, FormulaValue::Scalar(item)]);
+                acc = invoke_callable(host, &lam, vec![acc, FormulaValue::Scalar(item)]);
                 if host.is_eval_timed_out() {
                     return Err(FormulaError::Calc);
                 }
@@ -3553,16 +3772,13 @@ fn evaluate_function_inner(
                 return Err(FormulaError::Value);
             }
             let arr = to_lambda_array_val(host, &args[0])?;
-            let lam = match host.eval_expr(&args[1]) {
-                FormulaValue::Lambda(l) => l,
-                FormulaValue::Scalar(FormulaScalar::Error(e)) => return Err(e),
-                _ => return Err(FormulaError::Value),
-            };
+            let lam = resolve_callable(host, &args[1])?;
             if fn_name == "BYROW" {
                 let mut out = Vec::with_capacity(arr.rows);
                 for r in 0..arr.rows {
                     let row_slice = arr.items[r * arr.cols..(r + 1) * arr.cols].to_vec();
-                    let res = host.invoke_lambda(
+                    let res = invoke_callable(
+                        host,
                         &lam,
                         vec![FormulaValue::Array(ArrayVal {
                             rows: 1,
@@ -3597,7 +3813,8 @@ fn evaluate_function_inner(
                             .unwrap_or(FormulaScalar::Empty),
                     );
                 }
-                let res = host.invoke_lambda(
+                let res = invoke_callable(
+                    host,
                     &lam,
                     vec![FormulaValue::Array(ArrayVal {
                         rows: arr.rows,
@@ -3637,15 +3854,12 @@ fn evaluate_function_inner(
             let rows_u = rows as usize;
             let cols_u = cols as usize;
             let total = check_array_dims(rows_u, cols_u)?;
-            let lam = match host.eval_expr(&args[2]) {
-                FormulaValue::Lambda(l) => l,
-                FormulaValue::Scalar(FormulaScalar::Error(e)) => return Err(e),
-                _ => return Err(FormulaError::Value),
-            };
+            let lam = resolve_callable(host, &args[2])?;
             let mut out = Vec::with_capacity(total);
             for r in 0..rows_u {
                 for c in 0..cols_u {
-                    let v = host.invoke_lambda(
+                    let v = invoke_callable(
+                        host,
                         &lam,
                         vec![
                             FormulaValue::Scalar(FormulaScalar::Number((r + 1) as f64)),
@@ -4346,6 +4560,58 @@ fn to_array_val(host: &mut dyn EvalHost, ast: &Ast) -> Result<ArrayVal, FormulaE
 
 fn to_lambda_array_val(host: &mut dyn EvalHost, ast: &Ast) -> Result<ArrayVal, FormulaError> {
     to_array_val_inner(host, ast, true)
+}
+
+enum Callable {
+    Lambda(Box<LambdaVal>),
+    Eta(FnTarget),
+}
+
+fn resolve_callable(host: &mut dyn EvalHost, ast: &Ast) -> Result<Callable, FormulaError> {
+    if let Ast::Name { sheet: None, name } = ast {
+        match host.eval_expr(ast) {
+            FormulaValue::Lambda(l) => return Ok(Callable::Lambda(l)),
+            FormulaValue::Scalar(FormulaScalar::Error(FormulaError::Name)) => {
+                let target = resolve_fn_target(name);
+                if matches!(target, FnTarget::Builtin { .. }) {
+                    return Ok(Callable::Eta(target));
+                }
+                return Err(FormulaError::Name);
+            }
+            FormulaValue::Scalar(FormulaScalar::Error(e)) => return Err(e),
+            _ => return Err(FormulaError::Value),
+        }
+    }
+    match host.eval_expr(ast) {
+        FormulaValue::Lambda(l) => Ok(Callable::Lambda(l)),
+        FormulaValue::Scalar(FormulaScalar::Error(e)) => Err(e),
+        _ => Err(FormulaError::Value),
+    }
+}
+
+fn invoke_callable(
+    host: &mut dyn EvalHost,
+    callee: &Callable,
+    args: Vec<FormulaValue>,
+) -> FormulaValue {
+    match callee {
+        Callable::Lambda(lam) => host.invoke_lambda(lam, args),
+        Callable::Eta(target) => {
+            host.push_scope();
+            let mut ast_args = Vec::with_capacity(args.len());
+            for (idx, val) in args.into_iter().enumerate() {
+                let param = format!("__ETA_{idx}");
+                host.set_scope_var(param.clone(), val);
+                ast_args.push(Ast::Name {
+                    sheet: None,
+                    name: param,
+                });
+            }
+            let res = evaluate_function(host, target, &ast_args);
+            host.pop_scope();
+            res
+        }
+    }
 }
 
 fn compare_scalars_for_sort(

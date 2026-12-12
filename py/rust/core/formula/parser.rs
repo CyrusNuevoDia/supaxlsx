@@ -98,7 +98,7 @@ fn try_parse_row_only(tok: &Token<'_>) -> Option<usize> {
 
 fn infix_bp(tok: &Token<'_>) -> Option<(u8, u8)> {
     match tok {
-        Token::Colon => Some((80, 81)),
+        Token::Colon | Token::TrimColon(_) => Some((80, 81)),
         Token::Space => Some((75, 76)),
         Token::Op(op) => match op {
             OpTok::Eq | OpTok::Ne | OpTok::Lt | OpTok::Le | OpTok::Gt | OpTok::Ge => Some((10, 11)),
@@ -213,9 +213,13 @@ impl<'a> Parser<'a> {
             }
             let op_tok = self.next();
 
-            if matches!(op_tok, Token::Colon) {
+            if let Token::Colon | Token::TrimColon(_) = op_tok {
                 let rhs = self.parse_expr(r_bp)?;
-                lhs = combine_range(lhs, rhs)?;
+                let range_ast = combine_range(lhs, rhs)?;
+                lhs = match op_tok {
+                    Token::TrimColon(mode) => wrap_trim_range(range_ast, mode),
+                    _ => range_ast,
+                };
                 continue;
             }
 
@@ -249,19 +253,23 @@ impl<'a> Parser<'a> {
         let tok = self.next();
         match tok {
             Token::Num(v) => {
-                if matches!(self.peek(), Token::Colon) {
-                    self.next();
+                if matches!(self.peek(), Token::Colon | Token::TrimColon(_)) {
+                    let op_tok = self.next();
                     let row1 = try_parse_row_only(&Token::Num(v))
                         .ok_or_else(|| "Invalid full-row reference start".to_owned())?;
                     let rhs_tok = self.next();
                     let row2 = try_parse_row_only(&rhs_tok)
                         .ok_or_else(|| "Invalid full-row reference end".to_owned())?;
-                    return Ok(Ast::Range {
+                    let range_ast = Ast::Range {
                         sheet: None,
                         r0: row1.min(row2),
                         c0: 0,
                         r1: row1.max(row2),
                         c1: EXCEL_MAX_COLS - 1,
+                    };
+                    return Ok(match op_tok {
+                        Token::TrimColon(mode) => wrap_trim_range(range_ast, mode),
+                        _ => range_ast,
                     });
                 }
                 Ok(Ast::Lit(FormulaScalar::Number(v)))
@@ -318,16 +326,23 @@ impl<'a> Parser<'a> {
                     Token::Num(v) => {
                         let r0 = try_parse_row_only(&Token::Num(v))
                             .ok_or_else(|| "Invalid sheet row ref".to_owned())?;
-                        self.expect(|t| matches!(t, Token::Colon), "Expected ':' after row")?;
+                        let op_tok = self.expect(
+                            |t| matches!(t, Token::Colon | Token::TrimColon(_)),
+                            "Expected ':' after row",
+                        )?;
                         let rhs = self.next();
                         let r1 = try_parse_row_only(&rhs)
                             .ok_or_else(|| "Invalid sheet row ref end".to_owned())?;
-                        Ok(Ast::Range {
+                        let range_ast = Ast::Range {
                             sheet: Some(sref),
                             r0: r0.min(r1),
                             c0: 0,
                             r1: r0.max(r1),
                             c1: EXCEL_MAX_COLS - 1,
+                        };
+                        Ok(match op_tok {
+                            Token::TrimColon(mode) => wrap_trim_range(range_ast, mode),
+                            _ => range_ast,
                         })
                     }
                     Token::Ident(name) => Ok(self.resolve_ident_with_sheet(Some(sref), &name)),
@@ -413,6 +428,18 @@ impl<'a> Parser<'a> {
         }
         self.expect(|t| matches!(t, Token::RBrace), "Expected '}'")?;
         Ok(Ast::Array { rows })
+    }
+}
+
+fn wrap_trim_range(range_ast: Ast, mode: u8) -> Ast {
+    let m = f64::from(mode);
+    Ast::Call {
+        target: resolve_fn_target("TRIMRANGE"),
+        args: vec![
+            range_ast,
+            Ast::Lit(FormulaScalar::Number(m)),
+            Ast::Lit(FormulaScalar::Number(m)),
+        ],
     }
 }
 

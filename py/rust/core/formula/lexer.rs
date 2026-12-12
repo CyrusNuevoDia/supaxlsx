@@ -22,6 +22,7 @@ pub enum Token<'a> {
     Comma,
     Semi,
     Colon,
+    TrimColon(u8),
     Hash,
     At,
     Space,
@@ -192,7 +193,7 @@ pub fn tokenize_formula(src: &str) -> Result<Vec<Token<'_>>, String> {
                 let ch = bytes[i];
                 if ch.is_ascii_digit() {
                     i += 1;
-                } else if ch == b'.' && !seen_dot {
+                } else if ch == b'.' && !seen_dot && !(i + 1 < len && bytes[i + 1] == b':') {
                     seen_dot = true;
                     i += 1;
                 } else if ch == b'E' || ch == b'e' {
@@ -251,9 +252,26 @@ pub fn tokenize_formula(src: &str) -> Result<Vec<Token<'_>>, String> {
                 continue;
             }
             b':' => {
-                tokens.push(Token::Colon);
-                i += 1;
+                if i + 1 < len && bytes[i + 1] == b'.' {
+                    tokens.push(Token::TrimColon(2));
+                    i += 2;
+                } else {
+                    tokens.push(Token::Colon);
+                    i += 1;
+                }
                 continue;
+            }
+            b'.' => {
+                if i + 2 < len && bytes[i + 1] == b':' && bytes[i + 2] == b'.' {
+                    tokens.push(Token::TrimColon(3));
+                    i += 3;
+                    continue;
+                }
+                if i + 1 < len && bytes[i + 1] == b':' {
+                    tokens.push(Token::TrimColon(1));
+                    i += 2;
+                    continue;
+                }
             }
             b'<' => {
                 if i + 1 < len && bytes[i + 1] == b'=' {
@@ -360,6 +378,9 @@ pub fn tokenize_formula(src: &str) -> Result<Vec<Token<'_>>, String> {
             i += 1;
             while i < len {
                 let ch = bytes[i];
+                if ch == b'.' && i + 1 < len && bytes[i + 1] == b':' {
+                    break;
+                }
                 if ch == b'$'
                     || ch == b'_'
                     || ch == b'.'

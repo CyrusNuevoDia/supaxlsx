@@ -1530,14 +1530,47 @@ impl FormulaEngineCore {
     }
 
     fn eval_binary(&mut self, op: BinaryOp, left: &Ast, right: &Ast) -> FormulaValue {
-        if op == BinaryOp::Intersect {
-            let synthetic = Ast::Binary {
-                op: BinaryOp::Intersect,
-                left: Box::new(left.clone()),
-                right: Box::new(right.clone()),
-            };
-            return match self.resolve_ref(&synthetic) {
-                Some(Ok(rr)) => FormulaValue::Scalar(self.get_scalar(rr.sheet_start, rr.r0, rr.c0)),
+        if matches!(op, BinaryOp::Intersect | BinaryOp::Range) {
+            let mut active_dns = Vec::new();
+            return match self.resolve_binary_ref_inner(op, left, right, &mut active_dns) {
+                Some(Ok(rr)) => {
+                    let sh_bounds = self.get_used_bounds(rr.sheet_start);
+                    let max_r = if rr.r1 >= 1_000_000 {
+                        rr.r1.min(sh_bounds.0.max(0) as usize)
+                    } else {
+                        rr.r1
+                    };
+                    let max_c = if rr.c1 >= 16_000 {
+                        rr.c1.min(sh_bounds.1.max(0) as usize)
+                    } else {
+                        rr.c1
+                    };
+                    if max_r < rr.r0 || max_c < rr.c0 {
+                        return FormulaValue::Array(ArrayVal {
+                            rows: 0,
+                            cols: 0,
+                            items: Vec::new(),
+                        });
+                    }
+                    if rr.r0 == max_r && rr.c0 == max_c {
+                        return FormulaValue::Scalar(self.get_scalar(rr.sheet_start, rr.r0, rr.c0));
+                    }
+                    let rows = max_r - rr.r0 + 1;
+                    let cols = max_c - rr.c0 + 1;
+                    let Some(total) = rows.checked_mul(cols) else {
+                        return FormulaValue::Scalar(FormulaScalar::Error(FormulaError::Num));
+                    };
+                    if total > MAX_ARRAY_CELLS {
+                        return FormulaValue::Scalar(FormulaScalar::Error(FormulaError::Num));
+                    }
+                    let mut items = Vec::with_capacity(total);
+                    for r in rr.r0..=max_r {
+                        for c in rr.c0..=max_c {
+                            items.push(self.get_scalar(rr.sheet_start, r, c));
+                        }
+                    }
+                    FormulaValue::Array(ArrayVal { rows, cols, items })
+                }
                 Some(Err(e)) => FormulaValue::Scalar(FormulaScalar::Error(e)),
                 None => FormulaValue::Scalar(FormulaScalar::Error(FormulaError::Value)),
             };
@@ -2063,6 +2096,58 @@ impl FormulaEngineCore {
 }
 
 impl FormulaEngineCore {
+    fn resolve_binary_ref_inner(
+        &self,
+        op: BinaryOp,
+        left: &Ast,
+        right: &Ast,
+        active_dns: &mut Vec<usize>,
+    ) -> Option<Result<ResolvedRange, FormulaError>> {
+        let r1 = match self.resolve_ref_inner(left, active_dns)? {
+            Ok(v) => v,
+            Err(e) => return Some(Err(e)),
+        };
+        let r2 = match self.resolve_ref_inner(right, active_dns)? {
+            Ok(v) => v,
+            Err(e) => return Some(Err(e)),
+        };
+        match op {
+            BinaryOp::Range => Some(Ok(ResolvedRange {
+                sheet_start: r1.sheet_start,
+                sheet_end: r1.sheet_end,
+                r0: r1.r0.min(r2.r0),
+                c0: r1.c0.min(r2.c0),
+                r1: r1.r1.max(r2.r1),
+                c1: r1.c1.max(r2.c1),
+            })),
+            BinaryOp::Intersect => {
+                if r1.sheet_start != r2.sheet_start
+                    || r1.sheet_end != r2.sheet_end
+                    || r1.sheet_start != r1.sheet_end
+                {
+                    return Some(Err(FormulaError::Null));
+                }
+                let rr0 = r1.r0.max(r2.r0);
+                let cc0 = r1.c0.max(r2.c0);
+                let rr1 = r1.r1.min(r2.r1);
+                let cc1 = r1.c1.min(r2.c1);
+                if rr0 > rr1 || cc0 > cc1 {
+                    Some(Err(FormulaError::Null))
+                } else {
+                    Some(Ok(ResolvedRange {
+                        sheet_start: r1.sheet_start,
+                        sheet_end: r1.sheet_start,
+                        r0: rr0,
+                        c0: cc0,
+                        r1: rr1,
+                        c1: cc1,
+                    }))
+                }
+            }
+            _ => None,
+        }
+    }
+
     fn resolve_ref_inner(
         &self,
         ast: &Ast,
@@ -2151,57 +2236,10 @@ impl FormulaEngineCore {
                 Some(Ok(rr))
             }
             Ast::Binary {
-                op: BinaryOp::Range,
+                op: op @ (BinaryOp::Range | BinaryOp::Intersect),
                 left,
                 right,
-            } => {
-                let r1 = match self.resolve_ref_inner(left, active_dns)? {
-                    Ok(v) => v,
-                    Err(e) => return Some(Err(e)),
-                };
-                let r2 = match self.resolve_ref_inner(right, active_dns)? {
-                    Ok(v) => v,
-                    Err(e) => return Some(Err(e)),
-                };
-                Some(Ok(ResolvedRange {
-                    sheet_start: r1.sheet_start,
-                    sheet_end: r1.sheet_end,
-                    r0: r1.r0.min(r2.r0),
-                    c0: r1.c0.min(r2.c0),
-                    r1: r1.r1.max(r2.r1),
-                    c1: r1.c1.max(r2.c1),
-                }))
-            }
-            Ast::Binary {
-                op: BinaryOp::Intersect,
-                left,
-                right,
-            } => {
-                let r1 = match self.resolve_ref_inner(left, active_dns)? {
-                    Ok(v) => v,
-                    Err(e) => return Some(Err(e)),
-                };
-                let r2 = match self.resolve_ref_inner(right, active_dns)? {
-                    Ok(v) => v,
-                    Err(e) => return Some(Err(e)),
-                };
-                let rr0 = r1.r0.max(r2.r0);
-                let cc0 = r1.c0.max(r2.c0);
-                let rr1 = r1.r1.min(r2.r1);
-                let cc1 = r1.c1.min(r2.c1);
-                if rr0 > rr1 || cc0 > cc1 {
-                    Some(Err(FormulaError::Null))
-                } else {
-                    Some(Ok(ResolvedRange {
-                        sheet_start: r1.sheet_start,
-                        sheet_end: r1.sheet_start,
-                        r0: rr0,
-                        c0: cc0,
-                        r1: rr1,
-                        c1: cc1,
-                    }))
-                }
-            }
+            } => self.resolve_binary_ref_inner(*op, left, right, active_dns),
             Ast::StructuredRef { table, spec } => Some(resolve_structured_ref_static(
                 &self.tables,
                 &self.table_idx_by_lower,
